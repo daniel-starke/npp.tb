@@ -83,14 +83,25 @@ impl Kind {
 		matches!(
 			self,
 			Usecase
-				| Actor | SystemBoundary
-				| End | Direction
-				| Td | Tb | Bt
-				| Lr | Rl | Note
-				| For | Json | ClassDef
-				| Class | Style
-				| Include | Extend
-				| True | False
+				| Actor
+				| SystemBoundary
+				| End
+				| Direction
+				| Td
+				| Tb
+				| Bt
+				| Lr
+				| Rl
+				| Note
+				| For
+				| Json
+				| ClassDef
+				| Class
+				| Style
+				| Include
+				| Extend
+				| True
+				| False
 				| Identifier
 		)
 	}
@@ -102,10 +113,15 @@ impl Kind {
 			|| matches!(
 				self,
 				Number
-					| At | Comma | Colon
-					| HashColor | CssIdentifier
+					| At
+					| Comma
+					| Colon
+					| HashColor
+					| CssIdentifier
 					| CssEscapedComma
-					| Dash | Dot | Percent
+					| Dash
+					| Dot
+					| Percent
 					| CssPunctuation
 					| LabelPunctuation
 					| LabelSymbol

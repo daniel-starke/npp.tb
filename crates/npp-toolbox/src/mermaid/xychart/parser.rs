@@ -425,9 +425,11 @@ fn is_alpha_numeric_token(kind: Kind) -> bool {
 		K::Ampersand
 			| K::Digits
 			| K::Alpha
-			| K::Plus | K::Equals
+			| K::Plus
+			| K::Equals
 			| K::Multiply
-			| K::Dot | K::Hash
+			| K::Dot
+			| K::Hash
 			| K::Minus
 			| K::Underscore
 	)

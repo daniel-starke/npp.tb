@@ -15,6 +15,7 @@ M.N.P
  - added: ```sinnd code blocks colored in the Markdown (NppToolBox) language and in the viewer
  - changed: NppToolBox.xml gets the styles of new languages added, keeping changed styles
  - changed: DLL is about 1.4 MiB larger (SiNND language and chart libraries)
+ - fixed: CI format check and manifest warning with Rust 1.100
 
 3.1.0 (2026-11-11)
  - added: Paste Embedded Image (Ctrl+Shift+I, toolbar icon off by default) pastes the clipboard image as <img> with data: URI

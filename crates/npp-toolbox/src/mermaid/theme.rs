@@ -212,16 +212,22 @@ impl Machine<'_> {
 			let has_operand = !matches!(
 				opcode,
 				code::UNDEFINED
-					| code::NULL | code::TRUE
-					| code::FALSE | code::THIS_GET_DYNAMIC
+					| code::NULL
+					| code::TRUE
+					| code::FALSE
+					| code::THIS_GET_DYNAMIC
 					| code::THIS_SET_DYNAMIC
-					| code::INDEX | code::ADD
+					| code::INDEX
+					| code::ADD
 					| code::SUBTRACT
 					| code::MULTIPLY
-					| code::DIVIDE | code::REMAINDER
-					| code::NEGATE | code::NOT
+					| code::DIVIDE
+					| code::REMAINDER
+					| code::NEGATE
+					| code::NOT
 					| code::STRICT_EQUAL
-					| code::LESS | code::UPDATE_COLORS
+					| code::LESS
+					| code::UPDATE_COLORS
 					| code::POP
 			);
 			if has_operand {

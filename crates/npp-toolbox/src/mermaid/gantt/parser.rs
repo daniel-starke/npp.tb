@@ -118,7 +118,8 @@ fn is_date(text: &str) -> bool {
 		&& pattern.iter().zip(bytes).all(|(&expected, &byte)| match expected {
 			b'd' => byte.is_ascii_digit(),
 			other => other == byte,
-		}) && !bytes.get(pattern.len()).copied().is_some_and(super::super::jison::is_word_byte)
+		})
+		&& !bytes.get(pattern.len()).copied().is_some_and(super::super::jison::is_word_byte)
 }
 
 const WEEKDAYS: [&str; 7] =

@@ -908,8 +908,10 @@ impl<'c, 'm> Renderer<'c, 'm> {
 			if !matches!(
 				line_type,
 				SolidOpen
-					| DottedOpen | StickTop
-					| StickBottom | StickTopDotted
+					| DottedOpen
+					| StickTop
+					| StickBottom
+					| StickTopDotted
 					| StickBottomDotted
 					| SolidArrowTopReverseDotted
 					| SolidArrowBottomReverseDotted
@@ -998,8 +1000,8 @@ impl<'c, 'm> Renderer<'c, 'm> {
 						let layout = &self.actors[actor_index];
 						let stacked = self.actor_activations(actor) as f64;
 						let x = layout.x
-							+ layout.width / 2.0 + (stacked - 1.0) * self.conf.activation_width
-							/ 2.0;
+							+ layout.width / 2.0
+							+ (stacked - 1.0) * self.conf.activation_width / 2.0;
 						self.activations.push(Activation {
 							startx: x,
 							stopx: x + self.conf.activation_width,

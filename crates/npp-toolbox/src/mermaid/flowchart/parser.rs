@@ -503,18 +503,27 @@ impl Parser<'_> {
 			self.peek_kind(),
 			T::Num
 				| T::NodeString
-				| T::Space | T::Minus
-				| T::Amp | T::UnicodeText
-				| T::Colon | T::Mult
-				| T::Brkt | T::Style
+				| T::Space
+				| T::Minus
+				| T::Amp
+				| T::UnicodeText
+				| T::Colon
+				| T::Mult
+				| T::Brkt
+				| T::Style
 				| T::LinkStyle
 				| T::ClassDef
-				| T::Class | T::Click
-				| T::Graph | T::Dir
+				| T::Class
+				| T::Click
+				| T::Graph
+				| T::Dir
 				| T::Subgraph
-				| T::Flow | T::Connector
-				| T::Global | T::End
-				| T::Down | T::Up
+				| T::Flow
+				| T::Connector
+				| T::Global
+				| T::End
+				| T::Down
+				| T::Up
 				| T::StartLink
 		) {
 			text.push_str(&self.advance().text);
@@ -553,10 +562,14 @@ impl Parser<'_> {
 			kind,
 			T::Num
 				| T::NodeString
-				| T::Down | T::Minus
-				| T::Default | T::Comma
-				| T::Colon | T::Amp
-				| T::Brkt | T::Mult
+				| T::Down
+				| T::Minus
+				| T::Default
+				| T::Comma
+				| T::Colon
+				| T::Amp
+				| T::Brkt
+				| T::Mult
 				| T::UnicodeText
 		)
 	}
@@ -861,10 +874,14 @@ impl Parser<'_> {
 			T::Num
 				| T::UnicodeText
 				| T::NodeString
-				| T::Dir | T::Down
-				| T::Minus | T::Comma
-				| T::Colon | T::Amp
-				| T::Brkt | T::Mult
+				| T::Dir
+				| T::Down
+				| T::Minus
+				| T::Comma
+				| T::Colon
+				| T::Amp
+				| T::Brkt
+				| T::Mult
 		) {
 			text.push_str(&self.advance().text);
 		}

@@ -543,8 +543,10 @@ fn has_margin_variant(kind: &str) -> bool {
 	matches!(
 		kind,
 		"cross"
-			| "point" | "circle"
-			| "barb" | "lollipop"
+			| "point"
+			| "circle"
+			| "barb"
+			| "lollipop"
 			| "aggregation"
 			| "extension"
 			| "composition"

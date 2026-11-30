@@ -187,7 +187,8 @@ pub fn class_box(context: &mut Context, node: &Node, font: &Font, styles: &Style
 			annotation_height_again
 				+ name_height_again
 				+ members_height_again.max(gap / 2.0)
-				+ y + gap * 4.0
+				+ y
+				+ gap * 4.0
 				+ padding
 		}
 	};

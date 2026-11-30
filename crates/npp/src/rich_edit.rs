@@ -87,11 +87,12 @@ impl RichEdit {
 		if unsafe { LoadLibraryW(library.as_ptr()) }.is_null() {
 			return None;
 		}
-		let style =
-			WS_CHILD
-				| WS_VISIBLE | WS_VSCROLL
-				| WS_TABSTOP | WS_CLIPSIBLINGS
-				| (ES_MULTILINE | ES_READONLY | ES_NOHIDESEL) as u32;
+		let style = WS_CHILD
+			| WS_VISIBLE
+			| WS_VSCROLL
+			| WS_TABSTOP
+			| WS_CLIPSIBLINGS
+			| (ES_MULTILINE | ES_READONLY | ES_NOHIDESEL) as u32;
 		// SAFETY: The class is registered by `msftedit.dll`, the parent is a valid window.
 		let window = unsafe {
 			CreateWindowExW(

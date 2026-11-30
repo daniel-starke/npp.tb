@@ -174,7 +174,8 @@ fn boundary_path(width: f64, height: f64, seed: f64, amplitude: f64, is_vertical
 		let (p0, p1) = (points[index], points[index + 1]);
 		let direction = if index % 2 == 0 { 1.0 } else { -1.0 };
 		let offset = amplitude
-			* 1.5 * direction
+			* 1.5
+			* direction
 			* seeded_random(seed + index as f64 * offset_step + offset_base);
 		let (first, second) = match is_vertical {
 			true => {

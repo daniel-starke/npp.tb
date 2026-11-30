@@ -136,7 +136,8 @@ impl Context {
 			}
 			Context::CommutativeLabel(end) => {
 				token == Token::EndGroup
-					|| is_cell_end || token == Token::Character('@')
+					|| is_cell_end
+					|| token == Token::Character('@')
 					|| token == Token::Character(end)
 			}
 		}
@@ -1432,7 +1433,8 @@ impl<'a> Converter<'a> {
 			Some(
 				Token::EndGroup
 					| Token::Alignment
-					| LINE_BREAK | Token::Superscript
+					| LINE_BREAK
+					| Token::Superscript
 					| Token::Subscript
 					| Token::Command("end" | "right"),
 			) | None
@@ -1831,11 +1833,14 @@ fn is_known_environment(name: &str) -> bool {
 			| "matrix"
 			| "matrix*"
 			| "smallmatrix"
-			| "cases" | "dcases"
+			| "cases"
+			| "dcases"
 			| "rcases"
 			| "aligned"
-			| "align" | "align*"
-			| "split" | "eqnarray"
+			| "align"
+			| "align*"
+			| "split"
+			| "eqnarray"
 			| "eqnarray*"
 			| "alignat"
 			| "alignat*"
@@ -1849,7 +1854,8 @@ fn is_known_environment(name: &str) -> bool {
 			| "multline*"
 			| "equation"
 			| "equation*"
-			| "array" | "darray"
+			| "array"
+			| "darray"
 			| "subarray"
 	)
 }

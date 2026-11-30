@@ -337,11 +337,14 @@ impl DiagramKind {
 			self,
 			Flowchart
 				| FlowchartElk
-				| Swimlanes | Class
+				| Swimlanes
+				| Class
 				| EntityRelationship
 				| Requirement
-				| Sequence | State
-				| Usecase | Venn
+				| Sequence
+				| State
+				| Usecase
+				| Venn
 				| Agentflow
 		)
 	}

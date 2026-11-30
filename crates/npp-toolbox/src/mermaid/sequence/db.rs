@@ -67,9 +67,12 @@ impl LineType {
 		matches!(
 			self,
 			SolidOpen
-				| DottedOpen | Solid
-				| SolidTop | SolidBottom
-				| StickTop | StickBottom
+				| DottedOpen
+				| Solid
+				| SolidTop
+				| SolidBottom
+				| StickTop
+				| StickBottom
 				| SolidTopDotted
 				| SolidBottomDotted
 				| StickTopDotted
@@ -82,9 +85,11 @@ impl LineType {
 				| SolidArrowBottomReverseDotted
 				| StickArrowTopReverseDotted
 				| StickArrowBottomReverseDotted
-				| Dotted | SolidCross
+				| Dotted
+				| SolidCross
 				| DottedCross
-				| SolidPoint | DottedPoint
+				| SolidPoint
+				| DottedPoint
 				| BidirectionalSolid
 				| BidirectionalDotted
 		)
@@ -97,7 +102,8 @@ impl LineType {
 			Dotted
 				| DottedCross
 				| DottedPoint
-				| DottedOpen | BidirectionalDotted
+				| DottedOpen
+				| BidirectionalDotted
 				| SolidTopDotted
 				| SolidBottomDotted
 				| StickTopDotted
@@ -644,8 +650,10 @@ impl SequenceDb {
 					line_type,
 					LineType::LoopEnd
 						| LineType::RectEnd
-						| LineType::OptEnd | LineType::AltEnd
-						| LineType::ParEnd | LineType::CriticalEnd
+						| LineType::OptEnd
+						| LineType::AltEnd
+						| LineType::ParEnd
+						| LineType::CriticalEnd
 						| LineType::BreakEnd
 				);
 				let text = has_text.then_some(&text);

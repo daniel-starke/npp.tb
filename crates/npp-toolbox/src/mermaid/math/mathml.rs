@@ -79,7 +79,8 @@ impl Tag {
 				| Self::Superscript
 				| Self::SubSuperscript
 				| Self::Under
-				| Self::Over | Self::UnderOver
+				| Self::Over
+				| Self::UnderOver
 		)
 	}
 

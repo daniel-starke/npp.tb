@@ -216,14 +216,18 @@ fn starts_line(kind: Kind) -> bool {
 	matches!(
 		kind,
 		NewLine
-			| Comment | AccTitleLine
+			| Comment
+			| AccTitleLine
 			| AccDescrLine
 			| AccDescrBlock
 			| Direction
-			| Actor | SystemBoundary
-			| Note | JsonDeclarationStart
+			| Actor
+			| SystemBoundary
+			| Note
+			| JsonDeclarationStart
 			| ClassDef
-			| Class | Style
+			| Class
+			| Style
 			| Identifier
 			| PlainString
 			| MarkdownString
@@ -1020,14 +1024,23 @@ impl<'a> Parser<'a> {
 				|| matches!(
 					kind,
 					PlainString
-						| Number | HashColor
-						| CssIdentifier | CssEscapedComma
-						| Dash | Dot | Percent
-						| CssPunctuation | Colon
-						| LeftParen | RightParen
-						| LeftBracket | RightBracket
-						| LeftBrace | RightBrace
-						| At | MarkerlessSolid
+						| Number
+						| HashColor
+						| CssIdentifier
+						| CssEscapedComma
+						| Dash
+						| Dot
+						| Percent
+						| CssPunctuation
+						| Colon
+						| LeftParen
+						| RightParen
+						| LeftBracket
+						| RightBracket
+						| LeftBrace
+						| RightBrace
+						| At
+						| MarkerlessSolid
 				)
 		};
 		if !is_component(self.kind()) {

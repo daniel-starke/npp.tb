@@ -347,7 +347,8 @@ impl Writer<'_, '_> {
 			let left = start + self.context.bounding_box_left(line, font);
 			let top = first
 				+ index as f64 * line_height
-				+ offset + self.context.bounding_box_top(line, font);
+				+ offset
+				+ self.context.bounding_box_top(line, font);
 			bbox.include_rect(left, top, width, height);
 		}
 		bbox

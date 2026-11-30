@@ -1263,12 +1263,14 @@ fn search(
 				match low_x != high_x {
 					true => {
 						obstacle.min_y < y
-							&& obstacle.max_y > y && obstacle.max_x > low_x
+							&& obstacle.max_y > y
+							&& obstacle.max_x > low_x
 							&& obstacle.min_x < high_x
 					}
 					false => {
 						obstacle.min_x < x
-							&& obstacle.max_x > x && obstacle.max_y > low_y
+							&& obstacle.max_x > x
+							&& obstacle.max_y > low_y
 							&& obstacle.min_y < high_y
 					}
 				}
@@ -1297,7 +1299,8 @@ fn search(
 					0.0
 				};
 			let tentative = g_score.get(&current.key).copied().unwrap_or(f64::INFINITY)
-				+ distance + penalty
+				+ distance
+				+ penalty
 				+ direction_penalty
 				+ bend_penalty;
 			let heuristic = (end.x - neighbour.x).abs() + (end.y - neighbour.y).abs();

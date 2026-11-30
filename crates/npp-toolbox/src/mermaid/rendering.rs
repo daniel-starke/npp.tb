@@ -845,9 +845,12 @@ pub fn write_node(
 				&& !matches!(
 					node.shape.as_str(),
 					"sm-circ"
-						| "start" | "small-circle"
-						| "stateStart" | "fr-circ"
-						| "stop" | "framed-circle"
+						| "start"
+						| "small-circle"
+						| "stateStart"
+						| "fr-circ"
+						| "stop"
+						| "framed-circle"
 						| "stateEnd"
 				) =>
 		{

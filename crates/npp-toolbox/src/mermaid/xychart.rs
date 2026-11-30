@@ -611,7 +611,8 @@ impl Axis {
 					let (width, height) = self.label_dimension.unwrap_or_default();
 					let y = bounds.y
 						+ settings.label_padding
-						+ tick_length + line_width
+						+ tick_length
+						+ line_width
 						+ self.rotation_offset(width).abs();
 					let rotation = self.rotation * 180.0 / std::f64::consts::PI;
 					let shapes = ticks

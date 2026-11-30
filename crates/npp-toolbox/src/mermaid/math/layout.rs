@@ -613,12 +613,13 @@ impl Engine<'_, '_> {
 		if extender_count == 0 || max_overlap < min_overlap || extender_step <= 0.0 {
 			return None;
 		}
-		let repetitions =
-			((target - non_extender_sum + min_overlap * (non_extender_count as f64 - 1.0))
-				/ extender_step)
-				.ceil()
-				.max(0.0)
-				.min(((MAX_ASSEMBLY_GLYPHS - non_extender_count) / extender_count) as f64) as usize;
+		let repetitions = ((target - non_extender_sum
+			+ min_overlap * (non_extender_count as f64 - 1.0))
+			/ extender_step)
+			.ceil()
+			.max(0.0)
+			.min(((MAX_ASSEMBLY_GLYPHS - non_extender_count) / extender_count) as f64)
+			as usize;
 		let glyph_count = non_extender_count + repetitions * extender_count;
 		let mut overlap = max_overlap;
 		if glyph_count > 1 {
