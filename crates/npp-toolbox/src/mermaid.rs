@@ -829,9 +829,6 @@ pub struct PngImage {
 	pub pixel_height: u32,
 }
 
-/// Renders the code of a Mermaid block for the Markdown writers.
-pub type RenderDiagram<'a> = dyn FnMut(&str, Output) -> Result<Image> + 'a;
-
 /// Measures text for the layouts and outlines it for PNG pictures.
 pub trait TextSystem: TextMeasure + TextOutline {}
 
@@ -916,7 +913,7 @@ impl DiagramRenderer {
 }
 
 /// FNV-1a over `parts`, for stable ids.
-fn fnv1a(parts: &[&[u8]]) -> u64 {
+pub fn fnv1a(parts: &[&[u8]]) -> u64 {
 	let mut hash = 0xcbf2_9ce4_8422_2325u64;
 	for part in parts {
 		for &byte in *part {

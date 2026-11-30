@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, LinkType, Parser, Tag, TagEnd};
 
+use crate::diagram::{DiagramLanguage, RenderDiagram};
 use crate::emoji::{TextPart, for_each_part};
 use crate::image_embedding::EmbeddedImage;
 use crate::markdown_html::autolink::find_autolinks;
@@ -19,7 +20,7 @@ use crate::markdown_html::raw_html::{HtmlPart, plain_text_parts};
 use crate::markdown_html::{
 	AlertKind, HighlightedSpan, TokenKind, parser_options, source_lines_of_offsets,
 };
-use crate::mermaid::{Image, Output, PngImage, RenderDiagram};
+use crate::mermaid::{Image, Output, PngImage};
 
 pub type Rgb = [u8; 3];
 
@@ -127,7 +128,7 @@ pub struct RtfOptions<'a> {
 	pub load_image: &'a mut dyn FnMut(&str) -> Option<Rc<EmbeddedImage>>,
 	/// Colored tokens of a code block, see [`crate::markdown_html::RenderOptions`].
 	pub highlight_code: &'a mut dyn FnMut(&str, &str) -> Vec<HighlightedSpan>,
-	/// Renders Mermaid blocks, see [`crate::markdown_html::RenderOptions`].
+	/// Renders diagram blocks, see [`crate::markdown_html::RenderOptions`].
 	pub render_diagram: Option<&'a mut RenderDiagram<'a>>,
 }
 
@@ -242,6 +243,7 @@ struct RtfWriter<'events, 'input, 'options, 'callbacks> {
 	/// Result start positions, target ranges and targets of the open link fields.
 	open_links: Vec<(usize, Range<usize>, String)>,
 	heading: Option<(usize, String)>,
+	/// Start index, info string and code.
 	code_block: Option<(usize, String, String)>,
 	html_block: Option<(usize, String)>,
 	metadata_block: Option<(usize, String)>,
@@ -450,11 +452,11 @@ impl<'events, 'input, 'options, 'callbacks> RtfWriter<'events, 'input, 'options,
 			}
 			Tag::CodeBlock(kind) => {
 				self.end_paragraph();
-				let language = match kind {
-					CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or(""),
+				let info = match kind {
+					CodeBlockKind::Fenced(info) => info.as_ref(),
 					CodeBlockKind::Indented => "",
 				};
-				self.code_block = Some((index, language.to_owned(), String::new()));
+				self.code_block = Some((index, info.to_owned(), String::new()));
 			}
 			Tag::HtmlBlock => {
 				self.end_paragraph();
@@ -858,29 +860,41 @@ impl<'events, 'input, 'options, 'callbacks> RtfWriter<'events, 'input, 'options,
 	}
 
 	fn end_code_block(&mut self) {
-		let Some((index, language, mut code)) = self.code_block.take() else { return };
+		let Some((index, info, mut code)) = self.code_block.take() else { return };
 		if code.ends_with('\n') {
 			code.pop();
 		}
-		if language.eq_ignore_ascii_case("mermaid")
+		let language = info.split_whitespace().next().unwrap_or("");
+		// Rendered for the DPI of the view, so that RichEdit does not need to scale it.
+		let output = Output::Png { scale: self.options.pixels_per_inch as f32 / 96.0 };
+		if let Some(diagram_language) = DiagramLanguage::of(language)
 			&& let Some(render_diagram) = self.options.render_diagram.as_mut()
+			&& let Some(result) = render_diagram(diagram_language, &info, &code, output)
 		{
-			// Rendered for the DPI of the view, so that RichEdit does not need to scale it.
-			let scale = self.options.pixels_per_inch as f32 / 96.0;
-			match render_diagram(&code, Output::Png { scale }) {
-				Ok(Image::Png(png)) => return self.diagram(index, &png),
-				Ok(Image::Svg(_)) => {}
+			let subject = diagram_language.subject();
+			match result {
+				Ok(diagram) => {
+					// Only the first picture gets the source line.
+					let mut picture_index = index;
+					for image in &diagram.images {
+						if let Image::Png(png) = image {
+							self.diagram(picture_index, png);
+							picture_index = usize::MAX;
+						}
+					}
+					for note in &diagram.notes {
+						self.diagram_note(usize::MAX, &format!("{subject}: {note}"));
+					}
+					return;
+				}
 				Err(error) => {
-					let muted = self.color(self.options.theme.muted);
-					self.begin_paragraph(index, &format!("\\i\\cf{muted}"));
-					self.push_text(&format!("Unable to render Mermaid diagram: {error}"));
-					self.end_paragraph();
+					self.diagram_note(index, &format!("Unable to render {subject}: {error}"));
 				}
 			}
 		}
 		let spans = match language.is_empty() {
 			true => Vec::new(),
-			false => (self.options.highlight_code)(&language, &code),
+			false => (self.options.highlight_code)(language, &code),
 		};
 		let background = self.color(self.options.theme.code_background);
 		self.begin_paragraph(index, &format!("\\f1\\fs{CODE_FONT_SIZE}\\highlight{background}"));
@@ -950,6 +964,14 @@ impl<'events, 'input, 'options, 'callbacks> RtfWriter<'events, 'input, 'options,
 		};
 		let goal_size = (scale(natural_width), scale(height.saturating_mul(TWIPS_PER_PIXEL)));
 		self.push_picture(format, (width, height), goal_size, bytes);
+	}
+
+	/// A muted note on a problem of a diagram.
+	fn diagram_note(&mut self, index: usize, message: &str) {
+		let muted = self.color(self.options.theme.muted);
+		self.begin_paragraph(index, &format!("\\i\\cf{muted}"));
+		self.push_text(message);
+		self.end_paragraph();
 	}
 
 	/// The diagram as centered picture, scaled down to the page width.

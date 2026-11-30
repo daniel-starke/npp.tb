@@ -81,6 +81,18 @@ impl Notepad {
 			|| window == self.handles.scintilla_second_handle
 	}
 
+	/// The first of `count` indicators that Notepad++ reserves for the plugin, `None` if it has
+	/// no free ones or is older than 8.5.6.
+	pub fn allocate_indicators(&self, count: u32) -> Option<u32> {
+		let mut first: i32 = -1;
+		let is_allocated = self.send_message(
+			npp_message::ALLOCATE_INDICATOR,
+			count as WPARAM,
+			&raw mut first as LPARAM,
+		) != 0;
+		u32::try_from(first).ok().filter(|_| is_allocated)
+	}
+
 	pub fn plugins_config_directory(&self) -> Option<PathBuf> {
 		self.path_message(npp_message::GET_PLUGINS_CONFIG_DIR)
 	}

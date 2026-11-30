@@ -24,6 +24,8 @@ pure-rust = ["npp/pure-rust"]
 npp.workspace = true
 unicode-width.workspace = true
 pulldown-cmark.workspace = true
+sinnd.workspace = true
+sinnd-render.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [

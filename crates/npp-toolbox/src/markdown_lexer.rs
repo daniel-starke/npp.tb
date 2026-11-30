@@ -8,6 +8,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{BrokenLink, CodeBlockKind, CowStr, Event, LinkType, Parser, Tag, TagEnd};
 
+use crate::lexer_styles::{BOLD, ITALIC, Language, LexerStyle, UNDERLINE, lexer_style};
 use crate::markdown_html::parser_options;
 
 mod incremental;
@@ -47,33 +48,6 @@ pub mod style {
 /// The first style for code blocks. The styles 32 to 39 are Scintilla's predefined ones.
 pub const FIRST_CODE_STYLE: u8 = 40;
 
-/// Notepad++'s `fontStyle` bits.
-const BOLD: u8 = 1;
-const ITALIC: u8 = 2;
-const UNDERLINE: u8 = 4;
-
-pub struct MarkdownStyle {
-	pub name: &'static CStr,
-	/// Lexilla's style tags (`SCI_TAGSOFSTYLE`).
-	pub tags: &'static CStr,
-	pub description: &'static CStr,
-	/// The default text color (`0xRRGGBB`); `None` takes the color of the theme's default
-	/// style. The colors are mid-tones that read on light and on dark themes.
-	pub color: Option<u32>,
-	/// Notepad++'s `fontStyle`: 1 bold, 2 italic, 4 underlined.
-	pub font_style: u8,
-}
-
-const fn markdown_style(
-	name: &'static CStr,
-	tags: &'static CStr,
-	description: &'static CStr,
-	color: Option<u32>,
-	font_style: u8,
-) -> MarkdownStyle {
-	MarkdownStyle { name, tags, description, color, font_style }
-}
-
 const HEADING_COLOR: Option<u32> = Some(0xA05DC8);
 const LINK_COLOR: Option<u32> = Some(0x2E7DD1);
 const CODE_COLOR: Option<u32> = Some(0x2A9D8F);
@@ -81,45 +55,45 @@ const MARKER_COLOR: Option<u32> = Some(0xD0503C);
 const MUTED_COLOR: Option<u32> = Some(0x808080);
 
 /// The styles by number, see [`style`].
-pub const STYLES: [MarkdownStyle; 26] = [
-	markdown_style(c"DEFAULT", c"default", c"Text", None, 0),
-	markdown_style(c"HEADING 1", c"heading", c"Heading of level 1", HEADING_COLOR, BOLD),
-	markdown_style(c"HEADING 2", c"heading", c"Heading of level 2", HEADING_COLOR, BOLD),
-	markdown_style(c"HEADING 3", c"heading", c"Heading of level 3", HEADING_COLOR, BOLD),
-	markdown_style(c"HEADING 4", c"heading", c"Heading of level 4", HEADING_COLOR, BOLD),
-	markdown_style(c"HEADING 5", c"heading", c"Heading of level 5", HEADING_COLOR, BOLD),
-	markdown_style(c"HEADING 6", c"heading", c"Heading of level 6", HEADING_COLOR, BOLD),
-	markdown_style(c"EMPHASIS", c"emphasis", c"*Emphasis*", None, ITALIC),
-	markdown_style(c"STRONG", c"strong", c"**Strong emphasis**", None, BOLD),
-	markdown_style(c"STRIKETHROUGH", c"deleted", c"~~Strikethrough~~", MUTED_COLOR, 0),
-	markdown_style(c"INLINE CODE", c"literal code", c"`Code span`", CODE_COLOR, 0),
-	markdown_style(
+pub const STYLES: [LexerStyle; 26] = [
+	lexer_style(c"DEFAULT", c"default", c"Text", None, 0),
+	lexer_style(c"HEADING 1", c"heading", c"Heading of level 1", HEADING_COLOR, BOLD),
+	lexer_style(c"HEADING 2", c"heading", c"Heading of level 2", HEADING_COLOR, BOLD),
+	lexer_style(c"HEADING 3", c"heading", c"Heading of level 3", HEADING_COLOR, BOLD),
+	lexer_style(c"HEADING 4", c"heading", c"Heading of level 4", HEADING_COLOR, BOLD),
+	lexer_style(c"HEADING 5", c"heading", c"Heading of level 5", HEADING_COLOR, BOLD),
+	lexer_style(c"HEADING 6", c"heading", c"Heading of level 6", HEADING_COLOR, BOLD),
+	lexer_style(c"EMPHASIS", c"emphasis", c"*Emphasis*", None, ITALIC),
+	lexer_style(c"STRONG", c"strong", c"**Strong emphasis**", None, BOLD),
+	lexer_style(c"STRIKETHROUGH", c"deleted", c"~~Strikethrough~~", MUTED_COLOR, 0),
+	lexer_style(c"INLINE CODE", c"literal code", c"`Code span`", CODE_COLOR, 0),
+	lexer_style(
 		c"CODE BLOCK",
 		c"literal code",
 		c"Code block without a known language. Code blocks with one take the colors of the language, with the font and background of this style.",
 		CODE_COLOR,
 		0,
 	),
-	markdown_style(c"CODE FENCE", c"code fence", c"``` lines of a code block", MUTED_COLOR, 0),
-	markdown_style(c"BLOCKQUOTE", c"quote", c"> Quote", MUTED_COLOR, ITALIC),
-	markdown_style(c"LIST MARKER", c"list marker", c"- or 1. of a list item", MARKER_COLOR, BOLD),
-	markdown_style(c"TASK MARKER", c"list marker", c"[ ] or [x] of a task", MARKER_COLOR, BOLD),
-	markdown_style(c"LINK", c"link", c"[Link text]", LINK_COLOR, 0),
-	markdown_style(c"IMAGE", c"link image", c"![Image description]", LINK_COLOR, 0),
-	markdown_style(
+	lexer_style(c"CODE FENCE", c"code fence", c"``` lines of a code block", MUTED_COLOR, 0),
+	lexer_style(c"BLOCKQUOTE", c"quote", c"> Quote", MUTED_COLOR, ITALIC),
+	lexer_style(c"LIST MARKER", c"list marker", c"- or 1. of a list item", MARKER_COLOR, BOLD),
+	lexer_style(c"TASK MARKER", c"list marker", c"[ ] or [x] of a task", MARKER_COLOR, BOLD),
+	lexer_style(c"LINK", c"link", c"[Link text]", LINK_COLOR, 0),
+	lexer_style(c"IMAGE", c"link image", c"![Image description]", LINK_COLOR, 0),
+	lexer_style(
 		c"URL",
 		c"link url",
 		c"Destination of a link, image, <autolink> or reference definition. A double click opens it.",
 		MUTED_COLOR,
 		UNDERLINE,
 	),
-	markdown_style(c"HTML", c"html", c"Raw HTML", Some(0xB07000), 0),
-	markdown_style(c"HORIZONTAL RULE", c"rule", c"--- or ***", MUTED_COLOR, BOLD),
-	markdown_style(c"TABLE", c"table", c"| and delimiter row of a table", MUTED_COLOR, 0),
-	markdown_style(c"TABLE HEADER", c"table heading", c"Header row of a table", None, BOLD),
-	markdown_style(c"FOOTNOTE", c"footnote", c"[^1] and its definition", LINK_COLOR, 0),
-	markdown_style(c"MATH", c"math", c"$Math$ and $$math$$", Some(0x3A9A3A), 0),
-	markdown_style(c"FRONT MATTER", c"metadata", c"YAML front matter", MUTED_COLOR, 0),
+	lexer_style(c"HTML", c"html", c"Raw HTML", Some(0xB07000), 0),
+	lexer_style(c"HORIZONTAL RULE", c"rule", c"--- or ***", MUTED_COLOR, BOLD),
+	lexer_style(c"TABLE", c"table", c"| and delimiter row of a table", MUTED_COLOR, 0),
+	lexer_style(c"TABLE HEADER", c"table heading", c"Header row of a table", None, BOLD),
+	lexer_style(c"FOOTNOTE", c"footnote", c"[^1] and its definition", LINK_COLOR, 0),
+	lexer_style(c"MATH", c"math", c"$Math$ and $$math$$", Some(0x3A9A3A), 0),
+	lexer_style(c"FRONT MATTER", c"metadata", c"YAML front matter", MUTED_COLOR, 0),
 ];
 
 /// The styles of a part of a document.
@@ -761,43 +735,14 @@ fn footnote_label(text: &str, range: Range<usize>) -> Range<usize> {
 	}
 }
 
-/// Notepad++'s styles file `plugins/Config/NppToolBox.xml` with the language and its default
-/// styles. Notepad++ uses the language for files with `extensions` that no user defined
-/// language claims, and saves changes of the Style Configurator into this file.
-pub fn styles_file(extensions: &[&str], line_ending: &str) -> String {
-	let name = LANGUAGE_NAME.to_str().unwrap_or_default();
-	let mut lines = vec![
-		"<?xml version=\"1.0\" encoding=\"UTF-8\" ?>".to_owned(),
-		"<NotepadPlus>".to_owned(),
-		"\t<Languages>".to_owned(),
-		format!(
-			"\t\t<Language name=\"{name}\" ext=\"{}\" commentStart=\"&lt;!--\" commentEnd=\"--&gt;\" />",
-			extensions.join(" ")
-		),
-		"\t</Languages>".to_owned(),
-		"\t<LexerStyles>".to_owned(),
-		format!("\t\t<LexerType name=\"{name}\" desc=\"{name}\" ext=\"\">"),
-	];
-	for (id, style) in STYLES.iter().enumerate() {
-		// `colorStyle` 1 sets only the text color, 0 neither color: the background and missing
-		// text colors come from the default style of the theme, light or dark.
-		let (color, color_style) = match style.color {
-			Some(color) => (color, 1),
-			None => (0x000000, 0),
-		};
-		lines.push(format!(
-			"\t\t\t<WordsStyle name=\"{}\" styleID=\"{id}\" fgColor=\"{color:06X}\" bgColor=\"FFFFFF\" colorStyle=\"{color_style}\" fontName=\"\" fontStyle=\"{}\" fontSize=\"\" />",
-			style.name.to_str().unwrap_or_default(),
-			style.font_style,
-		));
+/// The language for the styles file, with `extensions`.
+pub fn language<'a>(extensions: &'a [&'a str]) -> Language<'a> {
+	Language {
+		name: LANGUAGE_NAME,
+		extensions,
+		comment_attributes: "commentStart=\"&lt;!--\" commentEnd=\"--&gt;\"",
+		styles: &STYLES,
 	}
-	lines.extend([
-		"\t\t</LexerType>".to_owned(),
-		"\t</LexerStyles>".to_owned(),
-		"</NotepadPlus>".to_owned(),
-		String::new(),
-	]);
-	lines.join(line_ending)
 }
 
 #[cfg(test)]
@@ -1035,21 +980,7 @@ mod tests {
 	}
 
 	#[test]
-	fn writes_the_styles_file() {
-		let file = styles_file(&["md", "markdown"], "\n");
-		assert!(file.contains(
-			"<Language name=\"Markdown (NppToolBox)\" ext=\"md markdown\" commentStart=\"&lt;!--\" commentEnd=\"--&gt;\" />"
-		));
-		assert!(file.contains(
-			"<LexerType name=\"Markdown (NppToolBox)\" desc=\"Markdown (NppToolBox)\" ext=\"\">"
-		));
-		assert!(file.contains(
-			"<WordsStyle name=\"HEADING 1\" styleID=\"1\" fgColor=\"A05DC8\" bgColor=\"FFFFFF\" colorStyle=\"1\" fontName=\"\" fontStyle=\"1\" fontSize=\"\" />"
-		));
-		assert!(file.contains(
-			"name=\"DEFAULT\" styleID=\"0\" fgColor=\"000000\" bgColor=\"FFFFFF\" colorStyle=\"0\""
-		));
-		assert_eq!(file.matches("<WordsStyle ").count(), STYLES.len());
+	fn fits_the_styles_below_the_code_styles() {
 		assert!(STYLES.len() <= usize::from(FIRST_CODE_STYLE));
 	}
 }

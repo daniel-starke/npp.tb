@@ -76,6 +76,14 @@ pub const MARKDOWN_LEXER: Setting = Setting {
 	description: "0: off, 1: add the language \"Markdown (NppToolBox)\" to Notepad++, which it uses for Markdown files that no user defined language claims, 2: use it for every Markdown file. Applies after restarting Notepad++.",
 };
 
+pub const SINND_LEXER: Setting = Setting {
+	section: "Lexer",
+	key: "SiNND",
+	default: 1,
+	allowed: 0..=1,
+	description: "0: off, 1: add the language \"SiNND (NppToolBox)\" to Notepad++, which it uses for .sinnd files. Applies after restarting Notepad++.",
+};
+
 pub const RENDER_MERMAID: Setting = Setting {
 	section: "Mermaid",
 	key: "Enabled",
@@ -98,6 +106,46 @@ pub const MERMAID_MAX_EDGES: Setting = Setting {
 	default: 500,
 	allowed: 1..=100_000,
 	description: "Diagrams with more edges are not rendered, against blocking Notepad++.",
+};
+
+pub const RENDER_SINND: Setting = Setting {
+	section: "SiNND",
+	key: "Enabled",
+	default: 1,
+	allowed: 0..=1,
+	description: "1: render ```sinnd code blocks as graphs, 0: show their code.",
+};
+
+pub const SINND_DIRECTION: Setting = Setting {
+	section: "SiNND",
+	key: "Direction",
+	default: 0,
+	allowed: 0..=1,
+	description: "0: graphs flow down, 1: to the right. The info string overrides it (```sinnd direction=right).",
+};
+
+pub const SINND_EXPAND: Setting = Setting {
+	section: "SiNND",
+	key: "Expand",
+	default: 1,
+	allowed: 0..=8,
+	description: "Layer calls of models nested less deeply than this are expanded (0 to 8). The info string overrides it (```sinnd expand=2).",
+};
+
+pub const SINND_MAX_TEXT_SIZE: Setting = Setting {
+	section: "SiNND",
+	key: "MaxTextSize",
+	default: 100_000,
+	allowed: 1..=10_000_000,
+	description: "Larger graphs (in bytes) are not rendered, against blocking Notepad++.",
+};
+
+pub const SINND_ERROR_MARKERS: Setting = Setting {
+	section: "SiNND",
+	key: "ErrorMarkers",
+	default: 1,
+	allowed: 0..=1,
+	description: "1: underline errors and warnings in SiNND (NppToolBox) documents and in the ```sinnd blocks of Markdown (NppToolBox) documents, 0: off.",
 };
 
 pub const VIEWER_ENGINE: Setting = Setting {
@@ -177,7 +225,7 @@ pub fn toolbar_key(menu_name: &str) -> String {
 }
 
 /// All settings in the order of the settings file.
-pub const ALL: [&Setting; 22] = [
+pub const ALL: [&Setting; 28] = [
 	&MAX_LINE_WIDTH,
 	&EMBED_MARKDOWN_IMAGES,
 	&EMBED_HTML_IMAGES,
@@ -185,9 +233,15 @@ pub const ALL: [&Setting; 22] = [
 	&HIGHLIGHT_CODE,
 	&CODE_AS_CODE_BLOCK,
 	&MARKDOWN_LEXER,
+	&SINND_LEXER,
 	&RENDER_MERMAID,
 	&MERMAID_MAX_TEXT_SIZE,
 	&MERMAID_MAX_EDGES,
+	&RENDER_SINND,
+	&SINND_DIRECTION,
+	&SINND_EXPAND,
+	&SINND_MAX_TEXT_SIZE,
+	&SINND_ERROR_MARKERS,
 	&VIEWER_ENGINE,
 	&VIEWER_FOLLOWS_CARET,
 	&VIEWER_DETACHED,
@@ -233,9 +287,10 @@ mod tests {
 		assert!(template.contains("\n[Rewrap]\n; Maximum number"));
 		assert!(template.contains("\nMaxLineWidth=80\n\n[Html]\n"));
 		assert!(template.contains("\nMaxEmbeddedImageBytes=10485760\n"));
-		assert_eq!(template.matches("\n[").count(), 6);
+		assert_eq!(template.matches("\n[").count(), 7);
 		assert!(template.contains("\nCodeAsCodeBlock=1\n\n[Lexer]\n"));
-		assert!(template.contains("\nMarkdown=1\n\n[Mermaid]\n"));
+		assert!(template.contains("\nSiNND=1\n\n[Mermaid]\n"));
+		assert!(template.contains("\nMaxEdges=500\n\n[SiNND]\n"));
 		assert!(template.contains("\n[Toolbar]\n; 1: show the toolbar icon"));
 		for setting in ALL {
 			assert!(setting.allowed.contains(&setting.default), "{}", setting.key);

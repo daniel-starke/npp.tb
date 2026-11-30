@@ -16,6 +16,9 @@ pub mod npp_message {
 
 	/// `lParam`: `*mut i32` receiving 0 (main view) or 1 (second view).
 	pub const GET_CURRENT_SCINTILLA: u32 = npp::NPPM_GETCURRENTSCINTILLA;
+	/// `wParam`: number of indicators, `lParam`: `*mut i32` receiving the first. Returns TRUE if
+	/// the indicators were free (Notepad++ 8.5.6 and later).
+	pub const ALLOCATE_INDICATOR: u32 = npp::NPPM_ALLOCATEINDICATOR;
 	/// `wParam`: buffer length in UTF-16 units, `lParam`: buffer.
 	pub const GET_PLUGINS_CONFIG_DIR: u32 = npp::NPPM_GETPLUGINSCONFIGDIR;
 	/// `wParam`: command ID, `lParam`: `*const ToolbarIconsWithDarkMode`.
@@ -150,6 +153,10 @@ pub mod scintilla_notification {
 	/// A text of a hotspot style was double-clicked, after the word there was selected and
 	/// after `SCN_DOUBLECLICK`. [`super::SciNotification::position`] and `modifiers` are set.
 	pub const HOTSPOT_DOUBLE_CLICK: u32 = sci::SCN_HOTSPOTDOUBLECLICK;
+	/// The mouse rested for the dwell time. [`super::SciNotification::position`] is the nearest
+	/// position, or -1 if the mouse is not over text.
+	pub const DWELL_START: u32 = sci::SCN_DWELLSTART;
+	pub const DWELL_END: u32 = sci::SCN_DWELLEND;
 }
 
 /// Flags of [`super::SciNotification::modification_type`] and [`super::SciNotification::updated`].
@@ -250,6 +257,20 @@ pub mod scintilla_message {
 	pub const GET_INDICATOR_CURRENT: u32 = sci::SCI_GETINDICATORCURRENT;
 	/// `wParam`: start, `lParam`: length.
 	pub const INDICATOR_CLEAR_RANGE: u32 = sci::SCI_INDICATORCLEARRANGE;
+	/// `wParam`: indicator, `lParam`: `INDIC_*` style.
+	pub const INDIC_SET_STYLE: u32 = sci::SCI_INDICSETSTYLE;
+	/// `wParam`: indicator, `lParam`: color as `0xBBGGRR`.
+	pub const INDIC_SET_FORE: u32 = sci::SCI_INDICSETFORE;
+	/// `wParam`: value that `INDICATOR_FILL_RANGE` sets.
+	pub const SET_INDICATOR_VALUE: u32 = sci::SCI_SETINDICATORVALUE;
+	/// `wParam`: start, `lParam`: length.
+	pub const INDICATOR_FILL_RANGE: u32 = sci::SCI_INDICATORFILLRANGE;
+	/// `wParam`: position, `lParam`: NUL terminated text in the document encoding.
+	pub const CALL_TIP_SHOW: u32 = sci::SCI_CALLTIPSHOW;
+	pub const CALL_TIP_CANCEL: u32 = sci::SCI_CALLTIPCANCEL;
+	/// `wParam`: milliseconds until `SCN_DWELLSTART`.
+	pub const SET_MOUSE_DWELL_TIME: u32 = sci::SCI_SETMOUSEDWELLTIME;
+	pub const GET_MOUSE_DWELL_TIME: u32 = sci::SCI_GETMOUSEDWELLTIME;
 	/// The position up to which the lexer has styled the document.
 	pub const GET_END_STYLED: u32 = sci::SCI_GETENDSTYLED;
 	/// `wParam`: line. Unfolds and scrolls the line into view, by the visible policy.
@@ -272,6 +293,10 @@ pub mod scintilla_constant {
 	/// `ScintillaEditView.h`, not part of the plugin interface). Notepad++ opens them itself on a
 	/// double click.
 	pub const NOTEPAD_URL_INDICATOR: u32 = 8;
+	/// A squiggly underline drawn as a pixmap (`INDIC_SQUIGGLEPIXMAP`).
+	pub const INDICATOR_SQUIGGLE: u32 = sci::INDIC_SQUIGGLEPIXMAP;
+	/// The mouse dwell time of no `SCN_DWELLSTART` (`SC_TIME_FOREVER`).
+	pub const DWELL_NEVER: u32 = sci::SC_TIME_FOREVER;
 }
 
 /// Docking panel constants (`Docking.h`, `dockingResource.h`).

@@ -28,11 +28,9 @@ use crate::markdown_table::{
 	FormattedTable, TableError, caret_column_after_reformat, compact_table, is_row_with_prefix,
 	realign_table, row_prefix,
 };
-use crate::mermaid::DiagramRenderer;
 use crate::rewrap::{DocumentSyntax, RewrapSettings, paragraph_at, rewrap_range};
 use crate::settings::{self, SETTINGS_FILE_NAME, Setting};
-use crate::{editor_lexer, editor_links, viewer};
-use crate::{mermaid_clock, mermaid_image, mermaid_text};
+use crate::{editor_lexer, editor_links, sinnd_markers, viewer};
 pub(crate) const MARKDOWN_EXTENSIONS: [&str; 7] =
 	["md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdtxt"];
 
@@ -291,6 +289,7 @@ pub fn on_notification(notepad: &Notepad, notification: &SciNotification) {
 	viewer::on_notification(notepad, notification);
 	editor_lexer::on_notification(notepad, notification);
 	editor_links::on_notification(notepad, notification);
+	sinnd_markers::on_notification(notepad, notification);
 }
 
 /// The `[Toolbar]` settings select the icons. Commands without a setting always show theirs.
@@ -424,7 +423,6 @@ fn render(notepad: &Notepad, markdown: &str, styling: Styling) -> String {
 	let embeds_markdown_images = setting(&settings::EMBED_MARKDOWN_IMAGES) == 1;
 	let embeds_html_images = setting(&settings::EMBED_HTML_IMAGES) == 1;
 	let highlights_code = setting(&settings::HIGHLIGHT_CODE) == 1;
-	let renders_diagrams = setting(&settings::RENDER_MERMAID) == 1;
 
 	let document_path = notepad.current_file_path();
 	let embedding = ImageEmbedding {
@@ -443,14 +441,12 @@ fn render(notepad: &Notepad, markdown: &str, styling: Styling) -> String {
 		true => highlighter.highlight(language, code),
 		false => Vec::new(),
 	};
-	let mut diagrams = DiagramRenderer::new(
-		mermaid_text::text_system(),
-		mermaid_clock::system_clock(),
-		mermaid_image::decoder(),
-		viewer::mermaid_limits(notepad),
-	);
-	diagrams.screen_width = viewer::screen_width(notepad.window());
-	let mut render_diagram = |code: &str, output| diagrams.render(code, false, output);
+	let mut diagrams = viewer::new_diagrams();
+	let directory = embedding.base_directory.map(Path::to_path_buf);
+	viewer::update_diagrams(notepad, &mut diagrams, notepad.window(), directory);
+	let mut render_diagram = |language, info: &str, code: &str, output| {
+		diagrams.render(language, info, code, false, output)
+	};
 	render_markdown(
 		markdown,
 		&mut RenderOptions {
@@ -459,7 +455,7 @@ fn render(notepad: &Notepad, markdown: &str, styling: Styling) -> String {
 			styling,
 			replace_image_source: &mut replace_image_source,
 			highlight_code: &mut highlight_code,
-			render_diagram: renders_diagrams.then_some(&mut render_diagram),
+			render_diagram: Some(&mut render_diagram),
 		},
 	)
 }

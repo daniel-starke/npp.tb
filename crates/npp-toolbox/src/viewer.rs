@@ -19,12 +19,14 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, WindowFromPoint}
 
 use crate::PLUGIN_NAME;
 use crate::commands::{read_setting, settings_file};
+use crate::diagram::Diagrams;
 use crate::image_embedding::ImageEmbedding;
 use crate::lexer_highlighter::LexerHighlighter;
 use crate::mermaid::{DiagramRenderer, Limits};
 use crate::settings::{self, Setting};
+use crate::sinnd::{self, GraphRenderer};
 use crate::viewer_page::{LinkTarget, link_base_url};
-use crate::{mermaid_clock, mermaid_image, mermaid_text};
+use crate::{mermaid_clock, mermaid_image, mermaid_text, sinnd_text};
 use engine::{Engine, EngineKind, ImageCache, RenderInput};
 pub(crate) use window::screen_width;
 use window::{Timer, ViewerWindows};
@@ -60,8 +62,8 @@ struct Viewer {
 	/// Cleared when switching documents.
 	images: ImageCache,
 	highlighter: LexerHighlighter,
-	/// Keeps the recent Mermaid diagrams.
-	diagrams: DiagramRenderer,
+	/// Keeps the recent Mermaid diagrams and SiNND graphs.
+	diagrams: Diagrams,
 	/// The location of the hovered link, shown in the link bar.
 	hovered_link: Option<String>,
 }
@@ -78,11 +80,46 @@ fn setting(notepad: &Notepad, setting: &Setting) -> u32 {
 	read_setting(settings_file(notepad).as_ref(), setting)
 }
 
-pub(crate) fn mermaid_limits(notepad: &Notepad) -> Limits {
-	Limits {
+/// The diagram renderers, configured by [`update_diagrams`] before each use.
+pub(crate) fn new_diagrams() -> Diagrams {
+	Diagrams {
+		mermaid: DiagramRenderer::new(
+			mermaid_text::text_system(),
+			mermaid_clock::system_clock(),
+			mermaid_image::decoder(),
+			Limits::default(),
+		),
+		sinnd: GraphRenderer::new(sinnd_text::text_system()),
+		renders_mermaid: false,
+		renders_sinnd: false,
+	}
+}
+
+/// Applies the settings, the screen width of the window `window` and the directory of the
+/// document, against which SiNND blocks resolve their imports.
+pub(crate) fn update_diagrams(
+	notepad: &Notepad,
+	diagrams: &mut Diagrams,
+	window: windows_sys::Win32::Foundation::HWND,
+	directory: Option<PathBuf>,
+) {
+	diagrams.renders_mermaid = setting(notepad, &settings::RENDER_MERMAID) == 1;
+	diagrams.renders_sinnd = setting(notepad, &settings::RENDER_SINND) == 1;
+	diagrams.mermaid.limits = Limits {
 		max_text_size: setting(notepad, &settings::MERMAID_MAX_TEXT_SIZE) as usize,
 		max_edges: setting(notepad, &settings::MERMAID_MAX_EDGES) as usize,
-	}
+	};
+	diagrams.mermaid.screen_width = screen_width(window);
+	diagrams.sinnd.options = sinnd::Options {
+		is_dark: false,
+		direction: match setting(notepad, &settings::SINND_DIRECTION) {
+			1 => sinnd_render::Direction::LeftRight,
+			_ => sinnd_render::Direction::TopBottom,
+		},
+		expand: setting(notepad, &settings::SINND_EXPAND) as usize,
+		max_text_size: setting(notepad, &settings::SINND_MAX_TEXT_SIZE) as usize,
+	};
+	diagrams.sinnd.directory = directory;
 }
 
 fn write_setting(notepad: &Notepad, setting: &Setting, value: u32) {
@@ -124,12 +161,7 @@ fn create(notepad: &Notepad) -> bool {
 			is_dark,
 			images: ImageCache::default(),
 			highlighter: LexerHighlighter::new(notepad),
-			diagrams: DiagramRenderer::new(
-				mermaid_text::text_system(),
-				mermaid_clock::system_clock(),
-				mermaid_image::decoder(),
-				Limits::default(),
-			),
+			diagrams: new_diagrams(),
 			hovered_link: None,
 		});
 	});
@@ -453,9 +485,8 @@ impl Viewer {
 		let directory = self.document_directory();
 		let max_image_bytes = setting(&self.notepad, &settings::MAX_EMBEDDED_IMAGE_BYTES);
 		let highlights_code = setting(&self.notepad, &settings::HIGHLIGHT_CODE) == 1;
-		let renders_diagrams = setting(&self.notepad, &settings::RENDER_MERMAID) == 1;
-		self.diagrams.limits = mermaid_limits(&self.notepad);
-		self.diagrams.screen_width = screen_width(self.windows.host());
+		let host = self.windows.host();
+		update_diagrams(&self.notepad, &mut self.diagrams, host, directory.clone());
 		let highlighter = &mut self.highlighter;
 		let mut highlight_code = |language: &str, code: &str| match highlights_code {
 			true => highlighter.highlight(language, code),
@@ -469,7 +500,7 @@ impl Viewer {
 			},
 			images: &mut self.images,
 			highlight_code: &mut highlight_code,
-			diagrams: renders_diagrams.then_some(&mut self.diagrams),
+			diagrams: &mut self.diagrams,
 			base_url: link_base_url(directory.as_deref()),
 		});
 		if self.is_detached {

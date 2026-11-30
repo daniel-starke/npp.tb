@@ -1,4 +1,5 @@
 use super::*;
+use crate::diagram::{DiagramLanguage, RenderedDiagram};
 use crate::mermaid::{Image, Output, PngImage};
 
 pub(crate) fn render(markdown: &str) -> RtfDocument {
@@ -188,22 +189,30 @@ fn shares_narrow_table_widths_by_minimum_and_need() {
 fn renders_mermaid_blocks_as_pictures() {
 	let mut load_image = |_: &str| None;
 	let mut highlight_code = |_: &str, _: &str| Vec::new();
-	let mut render_diagram = |code: &str, output: Output| match (code, output) {
-		("broken", _) => Err(crate::mermaid::Error::at(2, "bad")),
-		(_, Output::Png { scale }) => {
-			assert_eq!(scale, 2.0);
-			Ok(Image::Png(Rc::new(PngImage {
-				bytes: vec![0xAB],
-				width: 20,
-				height: 10,
-				pixel_width: 40,
-				pixel_height: 20,
-			})))
-		}
-		(_, Output::Svg) => unreachable!("RichEdit shows pictures"),
+	let mut render_diagram = |language: DiagramLanguage, _: &str, code: &str, output: Output| {
+		Some(match (code, output) {
+			("broken", _) => Err(crate::mermaid::Error::at(2, "bad")),
+			(_, Output::Png { scale }) => {
+				assert_eq!(scale, 2.0);
+				let image = Image::Png(Rc::new(PngImage {
+					bytes: vec![0xAB],
+					width: 20,
+					height: 10,
+					pixel_width: 40,
+					pixel_height: 20,
+				}));
+				Ok(match language {
+					DiagramLanguage::Mermaid => RenderedDiagram::single(image),
+					DiagramLanguage::Sinnd => {
+						RenderedDiagram { images: vec![image], notes: vec!["a note".to_owned()] }
+					}
+				})
+			}
+			(_, Output::Svg) => unreachable!("RichEdit shows pictures"),
+		})
 	};
 	let document = render_rtf(
-		"```mermaid\npie\n```\n\n```mermaid\nbroken\n```\n",
+		"```mermaid\npie\n```\n\n```mermaid\nbroken\n```\n\n```sinnd\nbroken\n```\n\n```sinnd x\ngraph\n```\n",
 		&mut RtfOptions {
 			theme: &LIGHT_THEME,
 			page_width: 6000,
@@ -219,5 +228,8 @@ fn renders_mermaid_blocks_as_pictures() {
 		document.rtf.contains("{\\pict\\pngblip\\picw529\\pich264\\picwgoal300\\pichgoal150\nab}")
 	);
 	assert!(document.rtf.contains("Unable to render Mermaid diagram: line 2: bad"));
+	assert!(document.rtf.contains("Unable to render SiNND graph: line 2: bad"));
+	assert!(document.rtf.contains("SiNND graph: a note"));
+	assert_eq!(document.rtf.matches("\\pngblip").count(), 2);
 	assert!(document.rtf.contains("broken"));
 }

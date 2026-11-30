@@ -178,7 +178,7 @@ dependencies = [
 
 [[package]]
 name = "npp"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "resvg",
  "windows-core",
@@ -187,18 +187,20 @@ dependencies = [
 
 [[package]]
 name = "npp-build"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "resvg",
 ]
 
 [[package]]
 name = "npp-toolbox"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "npp",
  "npp-build",
  "pulldown-cmark",
+ "sinnd",
+ "sinnd-render",
  "unicode-width",
  "windows-sys",
 ]
@@ -324,6 +326,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a9c6883ca9c3c7c90e888de77b7a5c849c779d25d74a1269b0218b14e8b136c"
 dependencies = [
  "log",
+]
+
+[[package]]
+name = "sinnd"
+version = "1.0.0"
+source = "git+https://github.com/daniel-starke/sinnd?rev=afa05568c67163d072d9b372c84af1a320a732d0#afa05568c67163d072d9b372c84af1a320a732d0"
+
+[[package]]
+name = "sinnd-render"
+version = "1.0.0"
+source = "git+https://github.com/daniel-starke/sinnd?rev=afa05568c67163d072d9b372c84af1a320a732d0#afa05568c67163d072d9b372c84af1a320a732d0"
+dependencies = [
+ "sinnd",
 ]
 
 [[package]]
@@ -513,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "3.1.0"
+version = "3.2.0"
 dependencies = [
  "npp-build",
  "resvg",

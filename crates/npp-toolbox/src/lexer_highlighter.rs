@@ -29,6 +29,9 @@ impl LexerHighlighter {
 	}
 
 	pub fn highlight(&mut self, info_language: &str, code: &str) -> Vec<HighlightedSpan> {
+		if info_language.eq_ignore_ascii_case("sinnd") {
+			return crate::sinnd_lexer::highlighted_spans(code);
+		}
 		let Some(language) = code_language(info_language) else { return Vec::new() };
 		let Some(editor) = self.hidden_editor() else { return Vec::new() };
 		let lexer = self.notepad.create_lexer(language.lexer_name);

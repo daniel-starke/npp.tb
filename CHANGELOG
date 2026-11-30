@@ -4,13 +4,25 @@ M.N.P
 | +---- minor: increased if syntax/semantic breaking changes were applied
 +------ major: increased if elementary changes (from user's point of view) were made
 
+3.2.0 (2026-11-30)
+ - added: SiNND graphs of ```sinnd blocks drawn in Render HTML, Copy as HTML and the Markdown Viewer
+ - added: info string options of ```sinnd blocks: show, expand, direction and theme
+ - added: settings section [SiNND] (Enabled, Direction, Expand, MaxTextSize)
+ - added: language SiNND (NppToolBox) colors and folds .sinnd files
+ - added: setting [Lexer] SiNND (on by default)
+ - added: errors and warnings of SiNND code underlined, with the message on mouse hover
+ - added: setting [SiNND] ErrorMarkers (on by default)
+ - added: ```sinnd code blocks colored in the Markdown (NppToolBox) language and in the viewer
+ - changed: NppToolBox.xml gets the styles of new languages added, keeping changed styles
+ - changed: DLL is about 1.4 MiB larger (SiNND language and chart libraries)
+
 3.1.0 (2026-11-11)
  - added: Paste Embedded Image (Ctrl+Shift+I, toolbar icon off by default) pastes the clipboard image as <img> with data: URI
  - added: double-clicking a link destination in the Markdown (NppToolBox) language opens the link
- - changed: parentheses, angle brackets and titles around link destinations no longer take the URL style
- - changed: About menu entry is named About... because it opens a window
+ - changed: the parentheses, angle brackets and titles around link destinations no longer take the URL style
+ - changed: the About menu entry is named About... because it opens a window
  - fixed: code blocks in the Markdown (NppToolBox) language show the backgrounds of their theme styles
- - fixed: double click on a link destination in the Markdown (NppToolBox) language opens the destination, not the URL Notepad++ detects there, which can take in the characters after it
+ - fixed: a double click on a link destination in the Markdown (NppToolBox) language opens the destination, not the URL Notepad++ detects there, which can take in the characters after it
 
 3.0.0 (2026-11-08)
  - added: Mermaid diagrams drawn in Render HTML, Copy as HTML and the Markdown Viewer

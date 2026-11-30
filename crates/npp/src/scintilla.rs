@@ -357,6 +357,55 @@ impl Scintilla {
 		self.send_message(scintilla_message::SET_INDICATOR_CURRENT, current as WPARAM, 0);
 	}
 
+	/// Draws `indicator` with the `INDIC_*` style `style` in `color` (`0xBBGGRR`).
+	pub fn set_indicator_look(&self, indicator: u32, style: u32, color: u32) {
+		self.send_message(scintilla_message::INDIC_SET_STYLE, indicator as WPARAM, style as LPARAM);
+		self.send_message(scintilla_message::INDIC_SET_FORE, indicator as WPARAM, color as LPARAM);
+	}
+
+	/// Sets `indicator` to `value` in `range`, keeping the current indicator of other callers.
+	pub fn fill_indicator(&self, indicator: u32, range: Range<isize>, value: i32) {
+		let current = self.send_message(scintilla_message::GET_INDICATOR_CURRENT, 0, 0);
+		self.send_message(scintilla_message::SET_INDICATOR_CURRENT, indicator as WPARAM, 0);
+		self.send_message(scintilla_message::SET_INDICATOR_VALUE, value as WPARAM, 0);
+		self.send_message(
+			scintilla_message::INDICATOR_FILL_RANGE,
+			range.start as WPARAM,
+			range.end - range.start,
+		);
+		self.send_message(scintilla_message::SET_INDICATOR_CURRENT, current as WPARAM, 0);
+	}
+
+	/// The value of `indicator` at `position`, 0 if it is not set there.
+	pub fn indicator_value_at(&self, indicator: u32, position: isize) -> i32 {
+		self.send_message(scintilla_message::INDICATOR_VALUE_AT, indicator as WPARAM, position)
+			as i32
+	}
+
+	/// Shows `text` (UTF-8) in a call tip at `position`.
+	pub fn show_call_tip(&self, position: isize, text: &str) {
+		let mut bytes = self.encode(text);
+		bytes.push(0);
+		self.send_message(
+			scintilla_message::CALL_TIP_SHOW,
+			position as WPARAM,
+			bytes.as_ptr() as LPARAM,
+		);
+	}
+
+	pub fn cancel_call_tip(&self) {
+		self.send_message(scintilla_message::CALL_TIP_CANCEL, 0, 0);
+	}
+
+	/// Milliseconds the mouse rests before `SCN_DWELLSTART`.
+	pub fn mouse_dwell_time(&self) -> u32 {
+		self.send_message(scintilla_message::GET_MOUSE_DWELL_TIME, 0, 0) as u32
+	}
+
+	pub fn set_mouse_dwell_time(&self, milliseconds: u32) {
+		self.send_message(scintilla_message::SET_MOUSE_DWELL_TIME, milliseconds as WPARAM, 0);
+	}
+
 	/// The position up to which the lexer has styled the document.
 	pub fn end_styled(&self) -> isize {
 		self.send_message(scintilla_message::GET_END_STYLED, 0, 0)
@@ -409,7 +458,7 @@ impl Scintilla {
 		String::from_utf8_lossy(&text).into_owned()
 	}
 
-	fn is_utf8(&self) -> bool {
+	pub fn is_utf8(&self) -> bool {
 		self.send_message(scintilla_message::GET_CODE_PAGE, 0, 0) as usize
 			== scintilla_constant::CODE_PAGE_UTF8
 	}

@@ -10,6 +10,7 @@ mod clipboard_html;
 mod clipboard_image;
 mod code_highlight;
 mod comment_selection;
+mod diagram;
 #[cfg(windows)]
 mod editor_lexer;
 #[cfg(windows)]
@@ -19,6 +20,7 @@ mod emoji_table;
 mod image_embedding;
 #[cfg(windows)]
 mod lexer_highlighter;
+mod lexer_styles;
 mod markdown_html;
 mod markdown_lexer;
 mod markdown_links;
@@ -33,6 +35,13 @@ mod mermaid_image;
 mod mermaid_text;
 mod rewrap;
 mod settings;
+mod sinnd;
+mod sinnd_check;
+mod sinnd_lexer;
+#[cfg(windows)]
+mod sinnd_markers;
+#[cfg(windows)]
+mod sinnd_text;
 mod svg_animation;
 mod text_width;
 

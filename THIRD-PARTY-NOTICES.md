@@ -49,6 +49,7 @@ pictures match those of Mermaid in the browser.
 | Crate                                                                                                               | Copyright                                                           |
 |---------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 | [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark)                                                  | Copyright 2015 Google Inc. All rights reserved.                     |
+| [sinnd, sinnd-render](https://github.com/daniel-starke/sinnd)                                                       | Copyright (c) 2026 Daniel Starke                                    |
 | [bitflags](https://github.com/bitflags/bitflags)                                                                    | Copyright (c) 2014 The Rust Project Developers                      |
 | [memchr](https://github.com/BurntSushi/memchr)                                                                      | Copyright (c) 2015 Andrew Gallant                                   |
 | [unicase](https://github.com/seanmonstar/unicase)                                                                   | Copyright (c) 2014-2026 Sean McArthur                               |

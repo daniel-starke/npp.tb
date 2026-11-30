@@ -21,9 +21,10 @@ use std::ops::Range;
 
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
 
+use crate::diagram::{DiagramLanguage, RenderDiagram, RenderedDiagram};
 use crate::emoji::{TextPart, for_each_part};
 use crate::image_embedding::EmbeddedImage;
-use crate::mermaid::{self, Image, Output, RenderDiagram};
+use crate::mermaid::{Image, Output};
 use escape::{is_safe_url, push_escaped_attribute, push_escaped_text};
 use github_style::inline;
 use heading_anchor::HeadingAnchors;
@@ -69,7 +70,8 @@ pub struct RenderOptions<'a> {
 	/// Colors images like the alert icons for `github-markdown-dark.css`. Inline styles are always
 	/// light.
 	pub is_dark: bool,
-	/// Renders the code of ```` ```mermaid ```` blocks; `None` keeps them as code.
+	/// Renders the code of ```` ```mermaid ```` and ```` ```sinnd ```` blocks; `None` keeps them
+	/// as code.
 	pub render_diagram: Option<&'a mut RenderDiagram<'a>>,
 }
 
@@ -157,6 +159,8 @@ struct CodeBlockState {
 	/// Index of the start event.
 	start_index: usize,
 	language: String,
+	/// The whole info string.
+	info: String,
 	code: String,
 }
 
@@ -482,13 +486,14 @@ impl<'events, 'input, 'options, 'callbacks> HtmlWriter<'events, 'input, 'options
 			}
 			Tag::BlockQuote(Some(kind)) => self.start_alert(AlertKind::from(*kind), index),
 			Tag::CodeBlock(kind) => {
-				let language = match kind {
-					CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or(""),
+				let info = match kind {
+					CodeBlockKind::Fenced(info) => info.as_ref(),
 					CodeBlockKind::Indented => "",
 				};
 				self.code_block = Some(CodeBlockState {
 					start_index: index,
-					language: language.to_owned(),
+					language: info.split_whitespace().next().unwrap_or("").to_owned(),
+					info: info.to_owned(),
 					code: String::new(),
 				});
 			}
@@ -681,7 +686,7 @@ impl<'events, 'input, 'options, 'callbacks> HtmlWriter<'events, 'input, 'options
 	}
 
 	fn end_code_block(&mut self) {
-		let Some(CodeBlockState { start_index, language, mut code }) = self.code_block.take()
+		let Some(CodeBlockState { start_index, language, info, mut code }) = self.code_block.take()
 		else {
 			return;
 		};
@@ -694,12 +699,17 @@ impl<'events, 'input, 'options, 'callbacks> HtmlWriter<'events, 'input, 'options
 			true => Output::Png { scale: 2.0 },
 			false => Output::Svg,
 		};
-		if language.eq_ignore_ascii_case("mermaid")
+		if let Some(diagram_language) = DiagramLanguage::of(&language)
 			&& let Some(render_diagram) = self.options.render_diagram.as_mut()
+			&& let Some(result) = render_diagram(diagram_language, &info, &code, output)
 		{
-			match render_diagram(&code, output) {
-				Ok(image) => return self.push_diagram(start_index, &image),
-				Err(error) => self.push_diagram_error(start_index, &error),
+			let subject = diagram_language.subject();
+			match result {
+				Ok(diagram) => return self.push_diagram(start_index, subject, &diagram),
+				Err(error) => {
+					let message = format!("Unable to render {subject}: {error}");
+					self.push_diagram_note(start_index, &message);
+				}
 			}
 		}
 		if language.eq_ignore_ascii_case("math") {
@@ -719,34 +729,43 @@ impl<'events, 'input, 'options, 'callbacks> HtmlWriter<'events, 'input, 'options
 		self.output.push_str("</code></pre>\n");
 	}
 
-	fn push_diagram(&mut self, start_index: usize, image: &Image) {
-		match image {
-			Image::Svg(diagram) => {
-				self.styled_block_tag(start_index, "div", inline::DIAGRAM);
-				self.output.push_str(&diagram.svg);
-				self.output.push_str("</div>\n");
+	/// The pictures of a diagram, one below the other, and the notes below them.
+	fn push_diagram(&mut self, start_index: usize, subject: &str, diagram: &RenderedDiagram) {
+		// Only the first element gets the source line.
+		let mut index = start_index;
+		for image in &diagram.images {
+			match image {
+				Image::Svg(svg) => {
+					self.styled_block_tag(index, "div", inline::DIAGRAM);
+					self.output.push_str(&svg.svg);
+					self.output.push_str("</div>\n");
+				}
+				Image::Png(png) => {
+					let image = EmbeddedImage { media_type: "image/png", bytes: png.bytes.clone() };
+					self.simple_tag("p", inline::PARAGRAPH);
+					self.start_tag("img", "", inline::IMAGE);
+					self.push_attribute("src", &image.data_uri());
+					self.output.push_str(&format!(
+						" width=\"{}\" height=\"{}\" alt=\"{subject}\"></p>\n",
+						png.width, png.height
+					));
+				}
 			}
-			Image::Png(png) => {
-				let image = EmbeddedImage { media_type: "image/png", bytes: png.bytes.clone() };
-				self.simple_tag("p", inline::PARAGRAPH);
-				self.start_tag("img", "", inline::IMAGE);
-				self.push_attribute("src", &image.data_uri());
-				self.output.push_str(&format!(
-					" width=\"{}\" height=\"{}\" alt=\"Mermaid diagram\"></p>\n",
-					png.width, png.height
-				));
-			}
+			index = usize::MAX;
+		}
+		for note in &diagram.notes {
+			self.push_diagram_note(usize::MAX, &format!("{subject}: {note}"));
 		}
 	}
 
-	/// A note on the error above the code of the diagram.
-	fn push_diagram_error(&mut self, start_index: usize, error: &mermaid::Error) {
+	/// A note on a problem of a diagram, above its code or below its pictures.
+	fn push_diagram_note(&mut self, start_index: usize, message: &str) {
 		let style = match self.options.is_dark && !self.is_inline_styled() {
 			true => inline::DIAGRAM_ERROR_DARK,
 			false => inline::DIAGRAM_ERROR,
 		};
 		self.styled_block_tag(start_index, "p", style);
-		push_escaped_text(&mut self.output, &format!("Unable to render Mermaid diagram: {error}"));
+		push_escaped_text(&mut self.output, message);
 		self.output.push_str("</p>\n");
 	}
 
@@ -811,6 +830,7 @@ impl<'events, 'input, 'options, 'callbacks> HtmlWriter<'events, 'input, 'options
 			self.code_block = Some(CodeBlockState {
 				start_index: usize::MAX,
 				language: "yaml".to_owned(),
+				info: "yaml".to_owned(),
 				code: yaml,
 			});
 			self.end_code_block();

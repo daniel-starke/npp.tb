@@ -14,10 +14,10 @@ use npp::webview2::{
 use windows_sys::Win32::Foundation::{HWND, RECT};
 
 use super::window::{self, ContextMenu, ViewerMessage};
+use crate::diagram::Diagrams;
 use crate::image_embedding::{EmbeddedImage, ImageEmbedding};
 use crate::markdown_html::{HighlightedSpan, ImageSyntax, RenderOptions, Styling, render_markdown};
 use crate::markdown_rtf::{DARK_THEME, LIGHT_THEME, RtfDocument, RtfOptions, RtfTheme, render_rtf};
-use crate::mermaid::DiagramRenderer;
 use crate::svg_animation::css_animated_image;
 use crate::viewer_page::{
 	CLEAR_SELECTION_SCRIPT, CONTEXT_MENU_SCRIPT, ContextMenuRequest, LINK_HOVER_SCRIPT, LinkTarget,
@@ -116,8 +116,7 @@ pub struct RenderInput<'a> {
 	pub embedding: ImageEmbedding<'a>,
 	pub images: &'a mut ImageCache,
 	pub highlight_code: &'a mut dyn FnMut(&str, &str) -> Vec<HighlightedSpan>,
-	/// `None` shows Mermaid blocks as code.
-	pub diagrams: Option<&'a mut DiagramRenderer>,
+	pub diagrams: &'a mut Diagrams,
 	/// For relative links in the browsers.
 	pub base_url: String,
 }
@@ -293,9 +292,10 @@ impl Engine {
 			Engine::WebView(engine) => {
 				let css_animations = engine.is_edge_html;
 				let is_dark = engine.is_dark;
-				let mut render_diagram = input.diagrams.as_deref_mut().map(|diagrams| {
-					move |code: &str, output| diagrams.render(code, is_dark, output)
-				});
+				let diagrams = &mut *input.diagrams;
+				let mut render_diagram = |language, info: &str, code: &str, output| {
+					diagrams.render(language, info, code, is_dark, output)
+				};
 				let mut replace_image_source = |_: ImageSyntax, source: &str| {
 					let uri = input.images.data_uri(&input.embedding, source, css_animations);
 					uri.map(|uri| uri.to_string())
@@ -308,7 +308,7 @@ impl Engine {
 						highlight_code: input.highlight_code,
 						annotates_source_lines: true,
 						is_dark: engine.is_dark,
-						render_diagram: render_diagram.as_mut().map(|render| render as _),
+						render_diagram: Some(&mut render_diagram),
 					},
 				);
 				engine.base_url = input.base_url.clone();
@@ -317,9 +317,10 @@ impl Engine {
 			Engine::RichEdit(engine) => {
 				let mut load_image = |source: &str| input.images.picture(&input.embedding, source);
 				let is_dark = engine.is_dark;
-				let mut render_diagram = input.diagrams.as_deref_mut().map(|diagrams| {
-					move |code: &str, output| diagrams.render(code, is_dark, output)
-				});
+				let diagrams = &mut *input.diagrams;
+				let mut render_diagram = |language, info: &str, code: &str, output| {
+					diagrams.render(language, info, code, is_dark, output)
+				};
 				engine.document = render_rtf(
 					input.markdown,
 					&mut RtfOptions {
@@ -328,7 +329,7 @@ impl Engine {
 						pixels_per_inch: engine.control.dpi(),
 						load_image: &mut load_image,
 						highlight_code: input.highlight_code,
-						render_diagram: render_diagram.as_mut().map(|render| render as _),
+						render_diagram: Some(&mut render_diagram),
 					},
 				);
 				// Notepad++'s dark mode theming may have set its own background.

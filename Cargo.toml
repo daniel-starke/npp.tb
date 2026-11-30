@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/npp", "crates/npp-build", "crates/npp-toolbox", "crates/xtask"]
 
 [workspace.package]
-version = "3.1.0"
+version = "3.2.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Daniel Starke"]
@@ -18,6 +18,9 @@ windows-core = { version = "0.100", default-features = false, features = ["proc-
 unicode-width = { version = "0.2", default-features = false }
 pulldown-cmark = { version = "0.13", default-features = false }
 resvg = { version = "0.48", default-features = false }
+# Commit afa0556 follows the release 1.0.0 of SiNND with smaller compiled code.
+sinnd = { git = "https://github.com/daniel-starke/sinnd", rev = "afa05568c67163d072d9b372c84af1a320a732d0" }
+sinnd-render = { git = "https://github.com/daniel-starke/sinnd", rev = "afa05568c67163d072d9b372c84af1a320a732d0", default-features = false }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

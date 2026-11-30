@@ -24,6 +24,7 @@ x86 and x64.
 - **Markdown (NppToolBox)** (`Language` menu): syntax highlighting of Markdown in the editor, with
   the Markdown parser of the plugin. Code blocks are colored by the Notepad++ lexer of their
   language.
+- **SiNND (NppToolBox)** (`Language` menu): syntax highlighting and folding of `.sinnd` files.
 
 ## Installation
 
@@ -131,10 +132,13 @@ with "Markdown" in their name stay Markdown. The Markdown flavor is GitHub's
 - Code blocks with a language (` ```rust `) are colored with the Notepad++ lexer of that language
   and the keywords of your Notepad++ configuration, in GitHub's colors. About 70 languages and their
   GitHub names are known (`c`, `cpp`, `cs`, `java`, `js`, `ts`, `go`, `rust`, `python`, `bash`,
-  `powershell`, `bat`, `html`, `xml`, `css`, `sql`, `json`, `yaml`, `toml`, `ini`, `diff`, …). Other
-  code blocks are plain.
+  `powershell`, `bat`, `html`, `xml`, `css`, `sql`, `json`, `yaml`, `toml`, `ini`, `diff`, …).
+  ` ```sinnd ` code that is not drawn as a graph is colored by the SiNND lexer. Other code blocks
+  are plain.
 - Mermaid diagrams in ` ```mermaid ` blocks are drawn by the plugin itself, see [Mermaid
   Diagrams](#mermaid-diagrams).
+- Neural network graphs in ` ```sinnd ` blocks are drawn as well, see [SiNND
+  Graphs](#sinnd-graphs).
 - Not rendered: GeoJSON, TopoJSON, STL and the other maps and models GitHub draws with JavaScript.
   They stay code blocks. Raw HTML is passed through except for the unsafe tags, while GitHub
   removes much more.
@@ -173,6 +177,27 @@ Wardley, Venn, railroad (also EBNF, ABNF and PEG), use case, agentflow, swimlane
 The `elk` layout is an own layered layout with orthogonal edges, not a port of ELK, so its pictures
 can differ from Mermaid's. [MERMAID.md](MERMAID.md) lists the support level per diagram type, the
 differences from Mermaid and the odd behaviors of Mermaid that are reproduced on purpose.
+
+### SiNND Graphs
+
+` ```sinnd ` code blocks hold neural network definitions in [SiNND](https://github.com/daniel-starke/sinnd)
+and are drawn as graphs by the SiNND libraries, without internet access.
+
+- A block shows every `model` it defines as its elaborated graph. Without a model it shows each
+  `layer` (and `op` with a body) that no other definition of the block calls, as written. Several
+  graphs are drawn one below the other.
+- Options in the info string override the settings:
+  ` ```sinnd show=GPT,Attention expand=2 direction=right theme=dark `. `show` lists the definitions
+  to draw (also imported ones), `expand` the depth of expanded layer calls in models (0 to 8),
+  `direction` is `down` or `right` and `theme` is `light` or `dark` (default: the viewer's mode).
+  Unknown options and names are noted below the graphs.
+- `import "file.sinnd"` reads files relative to the Markdown document; in unsaved documents only
+  the standard library (`std.nn`, …) is available. A graph is drawn again when an imported file
+  changes.
+- A block with an error shows the first error and its line, followed by the code. Blocks larger than
+  `MaxTextSize` are not drawn.
+- Text is measured and drawn in Segoe UI. Like Mermaid diagrams, the graphs are SVG in the Markdown
+  Viewer with WebView2 or EdgeHTML and PNG pictures in the RichEdit viewer and in Copy as HTML.
 
 ### Image Formats
 
@@ -262,8 +287,8 @@ application) and `#heading-text` moves the caret to that heading.
 Code blocks with a language (` ```rust `) are colored by the Notepad++ lexer of that language, with
 its keywords and its colors in the current theme (light or dark mode), on the font and background of
 the `CODE BLOCK` style. Styles with their own background in the theme (one other than the theme's
-default background) keep it. The languages are the ones of Render HTML. Other code blocks take the `CODE
-BLOCK` style.
+default background) keep it. The languages are the ones of Render HTML. ` ```sinnd ` blocks take the
+colors of the SiNND (NppToolBox) styles. Other code blocks take the `CODE BLOCK` style.
 
 Notepad++ uses the language for the extensions `md`, `markdown`, `mdown`, `mkd`, `mkdn`, `mdwn` and
 `mdtxt` unless a user defined language claims them, such as the preinstalled "Markdown
@@ -273,8 +298,25 @@ the Markdown styles are set in `Settings` > `Style Configurator…` > `Markdown 
 defaults are mid-tones that read in light and dark themes, on the background of the theme.
 
 Notepad++ keeps these styles in `<plugins config dir>/NppToolBox.xml`, which the plugin creates when
-it is missing. Notepad++ refuses to load the plugin without this file. `[Lexer] Markdown=0` removes
-the language from Notepad++ after a restart.
+it is missing and to which it adds the languages of newer versions, keeping the styles you changed.
+Notepad++ refuses to load the plugin without this file. `[Lexer] Markdown=0` removes the language
+from Notepad++ after a restart.
+
+### SiNND Language
+
+The language **SiNND (NppToolBox)** colors `.sinnd` files ([SiNND](https://github.com/daniel-starke/sinnd)
+neural network definitions) with the lexer of the SiNND library: comments, keywords, constants,
+numbers, strings, symbols, definition names, annotations, operators, brackets, punctuation and
+invalid text. Only the lines from a change on are lexed again, up to the first line whose state
+(open brackets and strings) is unchanged. Brackets fold. The colors are set in `Settings` > `Style
+Configurator…` > `SiNND (NppToolBox)`. `[Lexer] SiNND=0` removes the language after a restart.
+
+Errors and warnings are underlined in SiNND documents and in the ` ```sinnd ` blocks of Markdown
+(NppToolBox) documents, red and amber: the code is parsed and checked (names, types, shapes) 400 ms
+after the last change, with imports relative to the document. The message shows when the mouse rests
+on a marker. Problems in imported files are marked on the first line. `[SiNND] ErrorMarkers=0`
+turns the markers off; documents larger than 2 MB are not checked. The markers need Notepad++ 8.5.6
+or later.
 
 ### Settings
 
@@ -292,9 +334,15 @@ next time a command runs, no restart is needed.
 | `[Html]`    | `HighlightCode`         | `1`        | `1`: color code blocks with Notepad++ lexers, `0`: plain.         |
 | `[Html]`    | `CodeAsCodeBlock`       | `1`        | `1`: render code documents as a code block, `0`: as Markdown.     |
 | `[Lexer]`   | `Markdown`              | `1`        | `0`: off, `1`: Markdown language, `2`: for all Markdown files.    |
+| `[Lexer]`   | `SiNND`                 | `1`        | `0`: off, `1`: SiNND language for `.sinnd` files.                 |
 | `[Mermaid]` | `Enabled`               | `1`        | `1`: draw ` ```mermaid ` blocks as diagrams, `0`: show the code.  |
 | `[Mermaid]` | `MaxTextSize`           | `50000`    | Larger diagrams (bytes) are not drawn (Mermaid's `maxTextSize`).  |
 | `[Mermaid]` | `MaxEdges`              | `500`      | Diagrams with more edges are not drawn (Mermaid's `maxEdges`).    |
+| `[SiNND]`   | `Enabled`               | `1`        | `1`: draw ` ```sinnd ` blocks as graphs, `0`: show the code.      |
+| `[SiNND]`   | `Direction`             | `0`        | `0`: graphs flow down, `1`: to the right.                         |
+| `[SiNND]`   | `Expand`                | `1`        | Depth of expanded layer calls in models (0 to 8).                 |
+| `[SiNND]`   | `MaxTextSize`           | `100000`   | Larger graphs (bytes) are not drawn.                              |
+| `[SiNND]`   | `ErrorMarkers`          | `1`        | `1`: underline errors and warnings of SiNND code, `0`: off.       |
 | `[Viewer]`  | `Engine`                | `0`        | `0`: WebView2, `1`: RichEdit, `2`: EdgeHTML (fallback: RichEdit). |
 | `[Viewer]`  | `FollowCaret`           | `1`        | `1`: follow the cursor and mark the selection, set by the viewer. |
 | `[Viewer]`  | `Detached`              | `0`        | `0`: side panel, `1`: separate window, set by the viewer.         |
@@ -308,7 +356,7 @@ next time a command runs, no restart is needed.
 | `[Toolbar]` | `CopyAsHtml`            | `1`        | As above.                                                         |
 | `[Toolbar]` | `MarkdownViewer`        | `1`        | As above.                                                         |
 
-The `[Toolbar]` settings, `[Lexer] Markdown` and `Engine` apply after restarting Notepad++ (`Engine`: the next time the
+The `[Toolbar]` settings, `[Lexer] Markdown`, `[Lexer] SiNND` and `Engine` apply after restarting Notepad++ (`Engine`: the next time the
 viewer is created).
 
 ## Build Instruction

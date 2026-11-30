@@ -25,12 +25,15 @@ Rust. MIT licensed, author Daniel Starke.
 | `crates/xtask`                          | Development tasks run with `cargo xtask` (build, interface/emoji, icons).  |
 
 Inside `npp-toolbox`, the editing logic (`markdown_table.rs`, `rewrap.rs`, `text_width.rs`,
-`comment_selection.rs`), the Markdown styles and links of the editor (`markdown_lexer.rs`, `markdown_links.rs`), the HTML rendering (`markdown_html/`, `code_highlight.rs`,
+`comment_selection.rs`), the Markdown styles and links of the editor (`markdown_lexer.rs`, `markdown_links.rs`), the SiNND
+lexer of the editor (`sinnd_lexer.rs`), the styles file of the lexers (`lexer_styles.rs`), the HTML rendering (`markdown_html/`, `code_highlight.rs`,
 `image_embedding.rs`, `clipboard_html.rs`, `emoji.rs`, `settings.rs`), the RTF rendering for
 RichEdit (`markdown_rtf.rs`), the viewer page, scripts and link mapping (`viewer_page.rs`) and the
-SMIL to CSS conversion of SVG images for EdgeHTML (`svg_animation.rs`) and the Mermaid diagrams
-(`mermaid.rs`, `mermaid/`) are pure Rust without Win32 code. `commands.rs`, `lexer_highlighter.rs`,
-the editor lexer and its links (`editor_lexer.rs`, `editor_links.rs`) and the Markdown viewer (`viewer.rs`, `viewer/`)
+SMIL to CSS conversion of SVG images for EdgeHTML (`svg_animation.rs`), the Mermaid diagrams
+(`mermaid.rs`, `mermaid/`), the SiNND graphs and error checks (`sinnd.rs`, `sinnd_check.rs`) and the dispatch of diagram blocks
+(`diagram.rs`) are pure Rust without Win32 code. `commands.rs`, `lexer_highlighter.rs`,
+the editor lexer and its links (`editor_lexer.rs`, `editor_links.rs`), the SiNND error markers
+(`sinnd_markers.rs`) and the Markdown viewer (`viewer.rs`, `viewer/`)
 connect them to the editor and are `#[cfg(windows)]`. The framework crate `npp` provides the
 Lexilla lexer interfaces (`lexer.rs`: `ILexer5` in Rust, `IDocument`, foreign lexers), the
 WebView2 binding (`webview2.rs`, `webview2/`), the EdgeHTML binding (`edge_html.rs`,
@@ -96,9 +99,11 @@ build x64 --no-default-features` leaves it out). Keep all of them warning free.
 
 - **Dependencies:** keep runtime dependencies minimal (currently `windows-sys`, `windows-core` for
   the COM interfaces of WebView2 and EdgeHTML, `unicode-width`, `pulldown-cmark` and `resvg` for
-  icons and diagrams, without default features). Raster images are decoded and PNG is encoded
-  with the Windows Imaging Component (`npp/src/wic.rs`); `npp/src/svg/wic_images.rs` draws the
-  image nodes resvg skips without its `raster-images` feature. The feature `pure-rust` restores
+  icons and diagrams, without default features, and `sinnd`/`sinnd-render` for SiNND graphs, git
+  dependencies pinned to a release commit, `sinnd-render` without its embedded font). Raster
+  images are decoded and PNG is encoded with the Windows Imaging Component (`npp/src/wic.rs`);
+  `npp/src/svg/wic_images.rs` draws the image nodes resvg skips without its `raster-images`
+  feature. The feature `pure-rust` restores
   resvg's PNG, JPEG, GIF and WebP decoders and tiny-skia's PNG encoder instead; keep both
   configurations building, tested and clippy clean. The main goal is a small DLL: prefer Windows
   components over crates. Text is measured and outlined with DirectWrite, not with resvg's text
@@ -120,6 +125,10 @@ build x64 --no-default-features` leaves it out). Keep all of them warning free.
   blocks, metadata blocks) and the `pulldown-cmark` quirks it avoids. Keep the random edit test
   passing (`RANDOM_LEXER_ITERATIONS=1000000 cargo test --release -p npp-toolbox
   styles_like_a_full_lexing`); a failure prints the edits that reproduce it.
+- **Incremental SiNND lexer:** `sinnd_lexer.rs` lexes line by line from the state stored at the
+  changed line and must style exactly like `sinnd::highlight` of the whole text. Its line states
+  are indices of a thread-local table of `sinnd` line states, marked with `STATE_MARK`. The same
+  random edit test name covers it (`styles_like_a_full_lexing`).
 - **Icons:** all toolbar icons follow the common style `npp_build::icon_style::DEFAULT` (Notepad++
   Fluent outline). See `crates/npp-toolbox/icons/README.md`. The build rejects violations. Do not
   loosen the style to make an icon pass; fix the icon or ask first. Never commit generated bitmaps.
@@ -228,6 +237,9 @@ build x64 --no-default-features` leaves it out). Keep all of them warning free.
 - Dialogs are built from in-memory `DLGTEMPLATE`s (`npp/src/dialog_template.rs`). The only resource
   script is the version information in `NppToolBox.rc`; keep it that way. Call
   `Notepad::apply_theme_to_dialog` in `WM_INITDIALOG` for dark mode.
+- Indicators of the plugin come from `NPPM_ALLOCATEINDICATOR` (Notepad++ 8.5.6), never fixed
+  numbers: Notepad++ uses several itself (e.g. 8 for URLs). The SiNND error markers keep the
+  number of their message in the indicator value and show it on `SCN_DWELLSTART`.
 - Docking panels (`NPPM_DMMREGASDCKDLG`): `DockedWidgetData::dialog_id` is the menu index that
   Notepad++ runs on startup to restore a panel left open (not with `-nosession`). Closing a panel
   sends `WM_NOTIFY`/`DMN_CLOSE` to the client; a non-zero result vetoes it. The viewer sets

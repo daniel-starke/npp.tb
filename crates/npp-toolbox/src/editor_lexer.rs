@@ -25,19 +25,21 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use crate::PLUGIN_NAME;
 use crate::code_highlight::{
-	CodeLanguage, StylerEntry, code_language, keyword_sets, lexer_styles, styler_names,
-	theme_file_name,
+	CodeLanguage, KeywordSets, StylerEntry, code_language, keyword_sets, lexer_styles,
+	styler_names, theme_file_name,
 };
 use crate::commands::{MARKDOWN_EXTENSIONS, read_setting, settings_file};
 use crate::lexer_highlighter::read_configuration;
+use crate::lexer_styles::{Language, add_missing_languages, styles_file};
 use crate::markdown_lexer::{
 	FIRST_CODE_STYLE, LANGUAGE_NAME, LexerMemory, MarkdownDocument, STYLES, lex_document, style,
-	styles_file,
 };
-use crate::settings;
+use crate::{settings, sinnd_lexer};
 
 const MARKDOWN_LEXER: LexerDefinition =
 	LexerDefinition { name: LANGUAGE_NAME, create: create_markdown_lexer };
+const SINND_LEXER: LexerDefinition =
+	LexerDefinition { name: sinnd_lexer::LANGUAGE_NAME, create: create_sinnd_lexer };
 
 /// `[Lexer] Markdown` values.
 const LEXER_OFF: u32 = 0;
@@ -65,33 +67,41 @@ thread_local! {
 
 /// The lexers for Notepad++, see [`npp::PluginDefinition::lexers`].
 pub fn lexers(notepad: &Notepad) -> &'static [LexerDefinition] {
-	let has_styles_file = ensure_styles_file(notepad);
-	let mode = read_setting(settings_file(notepad).as_ref(), &settings::MARKDOWN_LEXER);
-	if mode == LEXER_OFF || !has_styles_file {
+	if !ensure_styles_file(notepad) {
 		return &[];
 	}
-	IS_LEXER_OFFERED.store(true, Ordering::Relaxed);
-	IS_USED_FOR_ALL_MARKDOWN_FILES.store(mode == LEXER_FOR_ALL_MARKDOWN_FILES, Ordering::Relaxed);
-	&[MARKDOWN_LEXER]
+	let settings_file = settings_file(notepad);
+	let mode = read_setting(settings_file.as_ref(), &settings::MARKDOWN_LEXER);
+	let offers_sinnd = read_setting(settings_file.as_ref(), &settings::SINND_LEXER) == 1;
+	if mode != LEXER_OFF {
+		IS_LEXER_OFFERED.store(true, Ordering::Relaxed);
+		let is_for_all = mode == LEXER_FOR_ALL_MARKDOWN_FILES;
+		IS_USED_FOR_ALL_MARKDOWN_FILES.store(is_for_all, Ordering::Relaxed);
+	}
+	match (mode != LEXER_OFF, offers_sinnd) {
+		(true, true) => &[MARKDOWN_LEXER, SINND_LEXER],
+		(true, false) => &[MARKDOWN_LEXER],
+		(false, true) => &[SINND_LEXER],
+		(false, false) => &[],
+	}
+}
+
+/// The languages of the styles file.
+fn languages() -> [Language<'static>; 2] {
+	[crate::markdown_lexer::language(&MARKDOWN_EXTENSIONS), sinnd_lexer::language()]
 }
 
 /// Creates the styles file unless Notepad++ finds one. Notepad++ does not load the plugin
 /// without it, as the plugin exports lexer functions.
 fn ensure_styles_file(notepad: &Notepad) -> bool {
-	let file_name = format!("{PLUGIN_NAME}.xml");
-	let program_file = notepad
-		.program_directory()
-		.map(|directory| directory.join("plugins").join("Config").join(&file_name));
-	if program_file.is_some_and(|file| file.exists()) {
+	if let Some(path) = styles_file_path(notepad) {
+		add_missing_styles(&path);
 		return true;
 	}
 	let Some(directory) = notepad.plugins_config_directory() else { return false };
-	let path = directory.join(&file_name);
-	if path.exists() {
-		return true;
-	}
+	let path = directory.join(format!("{PLUGIN_NAME}.xml"));
 	let created = std::fs::create_dir_all(&directory)
-		.and_then(|()| std::fs::write(&path, styles_file(&MARKDOWN_EXTENSIONS, "\r\n")));
+		.and_then(|()| std::fs::write(&path, styles_file(&languages(), "\r\n")));
 	if let Err(error) = created {
 		let text = format!(
 			"Cannot create {}:\n{error}\n\nNotepad++ needs this file to load {PLUGIN_NAME}.",
@@ -101,6 +111,28 @@ fn ensure_styles_file(notepad: &Notepad) -> bool {
 		return false;
 	}
 	true
+}
+
+/// The styles file Notepad++ reads: the one in the program directory, else the one in the plugin
+/// configuration directory; `None` if neither exists.
+fn styles_file_path(notepad: &Notepad) -> Option<PathBuf> {
+	let file_name = format!("{PLUGIN_NAME}.xml");
+	let program_file = notepad
+		.program_directory()
+		.map(|directory| directory.join("plugins").join("Config").join(&file_name));
+	let config_file =
+		notepad.plugins_config_directory().map(|directory| directory.join(&file_name));
+	[program_file, config_file].into_iter().flatten().find(|path| path.exists())
+}
+
+/// Adds the languages of newer versions to the styles file of an older one, keeping the user's
+/// styles. A file that cannot be written (in the program directory) stays as it is.
+fn add_missing_styles(path: &std::path::Path) {
+	let Ok(bytes) = std::fs::read(path) else { return };
+	let Ok(file) = String::from_utf8(bytes) else { return };
+	if let Some(updated) = add_missing_languages(&file, &languages()) {
+		let _ = std::fs::write(path, updated);
+	}
 }
 
 pub fn on_notification(notepad: &Notepad, notification: &SciNotification) {
@@ -208,6 +240,14 @@ impl Lexer for MarkdownLexer {
 		document.start_styling(lexed.start as Position);
 		document.set_styles(&lexed.styles);
 		for code_block in &lexed.code_blocks {
+			if code_block.language.eq_ignore_ascii_case("sinnd") {
+				style_sinnd_code(document, code_block.content.clone());
+				for gap in &code_block.gaps {
+					document.start_styling(gap.start as Position);
+					document.set_style_for(gap.len() as Position, code_block.gap_style);
+				}
+				continue;
+			}
 			let Some(language) = code_language(&code_block.language) else { continue };
 			let Some(embedded) = self.embedded_lexer(&language) else { continue };
 			let EmbeddedLexer { lexer, line_states } = embedded;
@@ -235,6 +275,30 @@ impl Lexer for MarkdownLexer {
 		if lexed.changes_whole_document {
 			document.change_lexer_state(0..document.length());
 		}
+	}
+}
+
+/// ```` ```sinnd ```` blocks take the styles of the SiNND language from the styles file.
+const SINND_CODE: CodeLanguage = CodeLanguage {
+	notepad_name: "SiNND (NppToolBox)",
+	lexer_name: "",
+	keyword_sets: KeywordSets::InOrder,
+	properties: &[],
+};
+
+/// Styles a ```` ```sinnd ```` block with the SiNND lexer, lexing the block as a whole.
+fn style_sinnd_code(document: Document, content: std::ops::Range<usize>) {
+	let mut bytes = Vec::new();
+	document.read(content.start as Position..content.end as Position, &mut bytes);
+	let is_utf8 =
+		usize::try_from(document.code_page()).ok() == Some(scintilla_constant::CODE_PAGE_UTF8);
+	let styles: Vec<u8> = sinnd_lexer::styles_of(&sinnd_lexer::line_text(&bytes, is_utf8))
+		.into_iter()
+		.map(|style| CODE_STYLES.with_borrow_mut(|styles| styles.document_style(SINND_CODE, style)))
+		.collect();
+	if !styles.is_empty() {
+		document.start_styling(content.start as Position);
+		document.set_styles(&styles);
 	}
 }
 
@@ -380,6 +444,8 @@ impl CodeStyles {
 struct Configuration {
 	langs_xml: String,
 	theme_xml: String,
+	/// The styles file of the plugin, with the styles of the SiNND language.
+	plugin_styles_xml: String,
 	/// The theme's styles of each language.
 	theme_styles: HashMap<&'static str, Vec<StylerEntry>>,
 }
@@ -389,12 +455,19 @@ impl Configuration {
 		Self {
 			langs_xml: read_configuration(notepad, "langs"),
 			theme_xml: read_theme(notepad),
+			plugin_styles_xml: styles_file_path(notepad)
+				.and_then(|path| std::fs::read(path).ok())
+				.map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+				.unwrap_or_default(),
 			theme_styles: HashMap::new(),
 		}
 	}
 
 	fn theme_styles(&mut self, language: &CodeLanguage) -> Vec<StylerEntry> {
-		let theme_xml = &self.theme_xml;
+		let theme_xml = match *language == SINND_CODE {
+			true => &self.plugin_styles_xml,
+			false => &self.theme_xml,
+		};
 		self.theme_styles
 			.entry(language.notepad_name)
 			.or_insert_with(|| {
@@ -516,6 +589,89 @@ fn apply_code_styles(notepad: &Notepad) {
 			// text of its line, while the code block background fills the line.
 			editor.set_style_eol_filled(style, own_background.is_none());
 		}
+	}
+}
+
+fn create_sinnd_lexer(_notepad: &Notepad) -> Box<dyn Lexer> {
+	Box::new(SinndLexer)
+}
+
+/// The lexer of `.sinnd` files; its line states live in Scintilla, see [`sinnd_lexer`].
+struct SinndLexer;
+
+impl Lexer for SinndLexer {
+	fn name(&self) -> &'static std::ffi::CStr {
+		sinnd_lexer::LANGUAGE_NAME
+	}
+
+	fn style_count(&self) -> usize {
+		sinnd_lexer::STYLES.len()
+	}
+
+	fn style_description(&self, style: usize) -> Option<StyleDescription> {
+		let style = sinnd_lexer::STYLES.get(style)?;
+		Some(StyleDescription {
+			name: style.name,
+			tags: style.tags,
+			description: style.description,
+		})
+	}
+
+	fn lex(&mut self, document: Document, start: usize, length: Position, _initial_style: c_int) {
+		let end = start.saturating_add(usize::try_from(length).unwrap_or(0));
+		let mut source = SinndSource { document };
+		let lexed = sinnd_lexer::lex(&mut source, start..end);
+		if !lexed.styles.is_empty() {
+			document.start_styling(lexed.start as Position);
+			document.set_styles(&lexed.styles);
+		}
+		if let Some(restyle_from) = lexed.restyle_from {
+			document.change_lexer_state(restyle_from as Position..document.length());
+		}
+	}
+}
+
+struct SinndSource {
+	document: Document,
+}
+
+impl sinnd_lexer::SinndDocument for SinndSource {
+	fn line_count(&self) -> usize {
+		let last_line = self.document.line_from_position(self.document.length());
+		usize::try_from(last_line).unwrap_or(0) + 1
+	}
+
+	fn line_start(&self, line: usize) -> usize {
+		usize::try_from(self.document.line_start(line as Position)).unwrap_or(0)
+	}
+
+	fn line_of(&self, position: usize) -> usize {
+		usize::try_from(self.document.line_from_position(position as Position)).unwrap_or(0)
+	}
+
+	fn read(&self, range: std::ops::Range<usize>, buffer: &mut Vec<u8>) {
+		self.document.read(range.start as Position..range.end as Position, buffer);
+	}
+
+	fn line_state(&self, line: usize) -> c_int {
+		self.document.line_state(line as Position)
+	}
+
+	fn set_line_state(&mut self, line: usize, state: c_int) {
+		// Scintilla notifies every change of a line state.
+		if self.document.line_state(line as Position) != state {
+			self.document.set_line_state(line as Position, state);
+		}
+	}
+
+	fn set_fold_level(&mut self, line: usize, level: c_int) {
+		if self.document.level(line as Position) != level {
+			self.document.set_level(line as Position, level);
+		}
+	}
+
+	fn is_utf8(&self) -> bool {
+		usize::try_from(self.document.code_page()).ok() == Some(scintilla_constant::CODE_PAGE_UTF8)
 	}
 }
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::diagram::{DiagramLanguage, RenderedDiagram};
 use crate::mermaid::{self, Diagram, Image, Output, PngImage};
 
 fn render_with(markdown: &str, styling: Styling) -> String {
@@ -474,24 +475,35 @@ fn annotates_blocks_with_source_lines() {
 fn render_diagrams(markdown: &str, styling: Styling, is_enabled: bool) -> String {
 	let mut replace_image_source = |_: ImageSyntax, _: &str| None;
 	let mut highlight_code = |_: &str, _: &str| Vec::new();
-	let mut render_diagram = |code: &str, output: Output| match (code, output) {
-		("broken", _) => Err(mermaid::Error::at(1, "bad <syntax>")),
-		(_, Output::Svg) => Ok(Image::Svg(std::rc::Rc::new(Diagram {
-			svg: r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>"#.to_owned(),
-			width: 20.0,
-			height: 10.0,
-			texts: Vec::new(),
-		}))),
-		(_, Output::Png { scale }) => {
-			assert_eq!(scale, 2.0);
-			Ok(Image::Png(std::rc::Rc::new(PngImage {
-				bytes: b"png".to_vec(),
-				width: 20,
-				height: 10,
-				pixel_width: 40,
-				pixel_height: 20,
-			})))
-		}
+	let mut render_diagram = |language: DiagramLanguage, info: &str, code: &str, output: Output| {
+		let image = match (code, output) {
+			("broken", _) => return Some(Err(mermaid::Error::at(1, "bad <syntax>"))),
+			("unknown", _) => return None,
+			(_, Output::Svg) => Image::Svg(std::rc::Rc::new(Diagram {
+				svg: r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>"#
+					.to_owned(),
+				width: 20.0,
+				height: 10.0,
+				texts: Vec::new(),
+			})),
+			(_, Output::Png { scale }) => {
+				assert_eq!(scale, 2.0);
+				Image::Png(std::rc::Rc::new(PngImage {
+					bytes: b"png".to_vec(),
+					width: 20,
+					height: 10,
+					pixel_width: 40,
+					pixel_height: 20,
+				}))
+			}
+		};
+		Some(Ok(match language {
+			DiagramLanguage::Mermaid => RenderedDiagram::single(image),
+			DiagramLanguage::Sinnd => RenderedDiagram {
+				images: vec![image.clone(), image],
+				notes: vec![format!("info <{info}>")],
+			},
+		}))
 	};
 	render_markdown(
 		markdown,
@@ -519,6 +531,59 @@ fn renders_mermaid_blocks() {
 	assert!(html.contains("src=\"data:image/png;base64,cG5n\""));
 	assert!(html.contains(" width=\"20\" height=\"10\" alt=\"Mermaid diagram\">"));
 	let html = render_diagrams("```mermaid\npie\n```\n", Styling::StyleSheet, false);
+	assert!(html.starts_with("<pre"));
+}
+
+#[test]
+fn renders_sinnd_blocks_with_notes() {
+	let html = render_diagrams(
+		"```SiNND show=A
+graph
+```
+",
+		Styling::StyleSheet,
+		true,
+	);
+	let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"/>";
+	assert_eq!(
+		html,
+		format!(
+			"<div style=\"margin-bottom:16px;text-align:center\" data-line=\"0\">{svg}</div>
+<div style=\"margin-bottom:16px;text-align:center\">{svg}</div>
+<p style=\"margin-bottom:8px;padding:4px 12px;color:#59636e;border-left:.25em solid #d1242f\">SiNND graph: info &lt;SiNND show=A&gt;</p>
+"
+		)
+	);
+	let html = render_diagrams(
+		"```sinnd
+graph
+```
+",
+		Styling::Inline,
+		true,
+	);
+	assert_eq!(html.matches(" alt=\"SiNND graph\">").count(), 2);
+	let html = render_diagrams(
+		"```sinnd
+broken
+```
+",
+		Styling::StyleSheet,
+		true,
+	);
+	assert!(html.contains(
+		">Unable to render SiNND graph: line 1: bad &lt;syntax&gt;</p>
+<pre"
+	));
+	// a renderer that is turned off
+	let html = render_diagrams(
+		"```sinnd
+unknown
+```
+",
+		Styling::StyleSheet,
+		true,
+	);
 	assert!(html.starts_with("<pre"));
 }
 
