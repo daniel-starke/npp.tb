@@ -65,7 +65,7 @@ pub trait TextMeasure {
 	/// `[left, top, right, bottom]`; `None` if it draws nothing. Math tokens have this height.
 	fn ink_bounds(&mut self, text: &str, font: &Font) -> Option<[f64; 4]> {
 		let (width, _) = self.measure(text.trim(), font);
-		(width > 0.0).then(|| [0.0, -font.size * 0.7, width, font.size * 0.2])
+		(width > 0.0).then_some([0.0, -font.size * 0.7, width, font.size * 0.2])
 	}
 
 	/// A table of the first font of `font`'s family list, such as the OpenType `MATH` table.
