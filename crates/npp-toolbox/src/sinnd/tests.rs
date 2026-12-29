@@ -7,11 +7,11 @@ const BLOCK: &str = "import std.nn
 
 layer BasicBlock(x: [N, C, H, W]; out: int, stride: int = 1)
     -> (y: [N, out, H / stride, W / stride]) {
-    h = ReLU(BatchNorm(Conv2d(x, out=out, kernel=3, stride=stride, pad=1)))
-    h = BatchNorm(Conv2d(h, out=out, kernel=3, pad=1))
+    h = ReLU(BatchNorm(Conv(x, out=out, kernel=3, stride=stride, pad=1)))
+    h = BatchNorm(Conv(h, out=out, kernel=3, pad=1))
     skip = x
     if stride != 1 || out != C {
-        skip = BatchNorm(Conv2d(x, out=out, kernel=1, stride=stride))
+        skip = BatchNorm(Conv(x, out=out, kernel=1, stride=stride))
     }
     y = ReLU(h + skip)
 }
@@ -75,6 +75,12 @@ fn draws_layers_without_callers() {
 	let svg = charts.charts[0].svg(None);
 	assert!(svg.starts_with("<svg"));
 	assert!(svg.contains("font-family=\"Segoe UI, sans-serif\""));
+}
+
+#[test]
+fn labels_calls_with_their_spatial_dims() {
+	let charts = render_block(BLOCK, "sinnd show=BasicBlock").unwrap();
+	assert!(charts.charts[0].svg(None).contains("Conv2d"));
 }
 
 #[test]
@@ -180,6 +186,8 @@ fn renders_random_blocks_without_panicking() {
 		"y = ",
 		"ReLU(x)",
 		"Linear(x, out=4)",
+		"Conv(x; out, kernel=3, pad=:same)",
+		"Rearrange(x, [N, (H, W)], [N, H, W])",
 		"L(x)",
 		"M(x)",
 		"for i in 0..3 ",

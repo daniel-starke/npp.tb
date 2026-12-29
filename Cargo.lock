@@ -178,7 +178,7 @@ dependencies = [
 
 [[package]]
 name = "npp"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "resvg",
  "windows-core",
@@ -187,14 +187,14 @@ dependencies = [
 
 [[package]]
 name = "npp-build"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "resvg",
 ]
 
 [[package]]
 name = "npp-toolbox"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "npp",
  "npp-build",
@@ -330,13 +330,13 @@ dependencies = [
 
 [[package]]
 name = "sinnd"
-version = "1.0.0"
-source = "git+https://github.com/daniel-starke/sinnd?rev=afa05568c67163d072d9b372c84af1a320a732d0#afa05568c67163d072d9b372c84af1a320a732d0"
+version = "1.1.0"
+source = "git+https://github.com/daniel-starke/sinnd?rev=f4f97d546dff47fe201716df32d419150928d20f#f4f97d546dff47fe201716df32d419150928d20f"
 
 [[package]]
 name = "sinnd-render"
-version = "1.0.0"
-source = "git+https://github.com/daniel-starke/sinnd?rev=afa05568c67163d072d9b372c84af1a320a732d0#afa05568c67163d072d9b372c84af1a320a732d0"
+version = "1.1.0"
+source = "git+https://github.com/daniel-starke/sinnd?rev=f4f97d546dff47fe201716df32d419150928d20f#f4f97d546dff47fe201716df32d419150928d20f"
 dependencies = [
  "sinnd",
 ]
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "npp-build",
  "resvg",

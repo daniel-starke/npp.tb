@@ -4,6 +4,13 @@ M.N.P
 | +---- minor: increased if syntax/semantic breaking changes were applied
 +------ major: increased if elementary changes (from user's point of view) were made
 
+3.3.0 (2026-12-29)
+ - added: SiNND 1.1.0 with many new standard library definitions, Rearrange, pad=:same and calls like Conv(x; out)
+ - added: SiNND graphs label convolution and pooling calls with their number of dims, such as Conv2d
+ - changed: (breaking) SiNND code uses Conv, MaxPool, AvgPool, ... for any number of dims instead of Conv2d, MaxPool2d, AvgPool2d, ...
+ - changed: DLL is about 0.2 MiB larger (SiNND 1.1.0)
+ - fixed: SiNND checks and graphs of shared layer instances and of dims computed from unknown sizes
+
 3.2.0 (2026-11-30)
  - added: SiNND graphs of ```sinnd blocks drawn in Render HTML, Copy as HTML and the Markdown Viewer
  - added: info string options of ```sinnd blocks: show, expand, direction and theme

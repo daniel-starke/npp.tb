@@ -111,6 +111,18 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## fdlibm License (sinnd)
+
+`sinnd` ports `exp`, `expm1`, `log`, `sin`, `cos`, `tanh`, `atan` and `atan2` from the fdlibm
+versions of FreeBSD and musl.
+
+Copyright (C) 1993-2004 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+
 ## BSD-3-Clause License (tiny-skia, tiny-skia-path)
 
 Copyright (c) 2011 Google Inc. All rights reserved.
